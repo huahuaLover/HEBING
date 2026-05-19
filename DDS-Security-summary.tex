@@ -1,0 +1,151 @@
+\documentclass[12pt,a4paper]{ctexart}
+
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{ragged2e}
+
+\title{面向DDS Security协议形式化验证的数据集说明}
+\author{}
+\date{}
+
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.35em}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\LTpre}{0pt}
+\setlength{\LTpost}{0pt}
+\linespread{1.2}
+
+\pagestyle{fancy}
+\fancyhf{}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\ctexset{
+  section = {
+    format = \raggedright\bfseries\zihao{-3},
+    number = \chinese{section}、
+  },
+  subsection = {
+    format = \raggedright\bfseries\zihao{4}
+  }
+}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{fancy}
+
+\section*{摘要}
+\justifying
+本数据集围绕 DDS Security 协议的形式化验证构建，面向分布式发布订阅系统与工业物联网场景下的协议安全分析需求，整理了协议模型、攻击者模型、查询任务、自动化验证脚本以及验证结果文件。数据集以 ProVerif 为主要分析工具，覆盖加密模式与消息认证模式两类协议建模方式，并针对基础场景、恶意参与者场景、参与者失陷场景以及认证机构、权限机构异常场景进行分析。数据内容包括主模型文件、查询文件、攻击配置文件、并行分析脚本、逐任务日志文件、结果标记文件、轨迹文件和结果汇总表。该数据集可支持认证性、机密性、完整性、访问控制、可达性和隐私等安全目标的验证，也可用于漏洞复现、攻击场景扩展以及形式化验证教学。
+
+\section*{Abstract}
+\justifying
+This dataset is constructed for the formal verification of the DDS Security protocol. It targets protocol security analysis in distributed publish-subscribe systems and industrial Internet of Things scenarios, and organizes protocol models, attacker models, query tasks, automated verification scripts, and verification result files. ProVerif is used as the main analysis tool. The dataset covers both encryption-based and message-authentication-based protocol models, and includes analyses under base scenarios, malicious participant scenarios, compromised participant scenarios, and abnormal authentication-authority and permission-authority scenarios. The dataset contains main model files, query files, attacker configuration files, parallel analysis scripts, per-task log files, result marker files, trace files, and summary tables. It can support the verification of authentication, confidentiality, integrity, access control, reachability, and privacy properties, and can also be used for vulnerability reproduction, attacker-scenario extension, and formal verification education.
+
+\section*{关键词}
+\justifying
+DDS Security；形式化验证；ProVerif；协议安全；访问控制；隐私
+
+\section*{数据集基本信息简介}
+
+\begin{longtable}{p{4cm}p{10cm}}
+\toprule
+数据集名称 & 面向DDS Security协议形式化验证的数据集 \\
+数据集作者 & 依据 \texttt{DDS-SecurityVerif-main} 项目整理 \\
+数据集构成 & 协议模型文件、攻击者模型文件、查询文件、自动化分析脚本、验证日志、轨迹文件、结果汇总文件 \\
+数据集来源 & \texttt{DDS-SecurityVerif-main} \\
+数据格式 & \texttt{*.pv}，\texttt{*.pvl}，\texttt{*.py}，\texttt{*.log}，\texttt{*.html}，\texttt{*.pdf}，\texttt{*.dot}，\texttt{*.xlsx}，\texttt{*.txt} \\
+主要工具 & ProVerif \\
+主要用途 & 协议安全验证、漏洞复现、攻击建模、验证结果整理与教学研究 \\
+\bottomrule
+\end{longtable}
+
+\section{引言}
+\justifying
+DDS Security 是面向 DDS 中间件的安全扩展，用于为发布订阅式分布式系统提供认证、访问控制、加密保护和隐私支撑。由于 DDS 常被部署在工业互联网、实时控制和关键基础设施等场景中，协议本身的安全性不仅关系到身份认证是否正确，还关系到数据能否按预期被访问、密钥能否保持机密以及系统在异常条件下是否仍可正常运行。因此，仅依赖实现测试或人工阅读协议规范，往往难以完整发现协议在复杂攻击能力下的潜在问题。
+
+\noindent
+围绕这一需求，\texttt{DDS-SecurityVerif-main} 将 DDS Security 的形式化分析过程整理为一套相对完整的数据集。该数据集既保留了协议主模型，也保留了查询任务、攻击者能力、自动化分析脚本以及验证结果文件，使得分析工作不再只是论文中的结论描述，而是可以被重复调用、逐项核查和进一步扩展的研究材料。对于后续研究者而言，这种组织方式能够明显降低重复建模成本，并方便将新增攻击场景或新增安全目标纳入原有分析流程。
+
+\section{数据采集与处理方法}
+\justifying
+该数据集以 DDS Security 协议的形式化分析为目标，整体思路可以概括为“协议建模、攻击注入、查询验证、结果整理”四个阶段。首先，项目使用 \texttt{ENC.pv} 和 \texttt{MAC.pv} 对协议在不同保护方式下的执行过程进行抽象描述；随后，利用 \texttt{attacker.pvl} 中给出的攻击者能力定义，把不同异常场景插入到主模型中；接着，使用 \texttt{query.pvl} 及其拆分后的独立查询文件，对认证、完整性、机密性、访问控制、可达性和隐私等目标逐项发起验证；最后，通过自动化脚本收集每次分析输出，并生成可以直接查阅的结果文件。
+
+\noindent
+与只保留最终攻击结论的普通论文补充材料不同，该数据集把验证过程中的中间产物也保存了下来。例如，同一安全目标在不同攻击场景下的输出日志、真假判定结果、推理过程页面以及轨迹文件都被保留。这种处理方式的价值在于，一方面可以让使用者验证已有结论是否可靠，另一方面也可以帮助后续研究者理解某一攻击是如何从模型推理中被导出的。
+
+\noindent
+从具体处理流程看，\texttt{Paralyzer.py} 会读取 \texttt{ENC.pv}、\texttt{MAC.pv}、\texttt{query.pvl} 和 \texttt{attacker.pvl} 中的内容，并自动组合不同攻击场景与查询任务。组合完成后，程序调用 ProVerif 执行分析，将原始输出保存为日志文件，再由 \texttt{Resulter.py} 汇总为表格结果，由 \texttt{Timer.py} 对任务耗时进行统计。这样形成的处理链条，使数据集既包含原始模型，也包含从模型到结果的完整转换过程。
+
+\section{数据内容说明}
+
+\subsection{协议模型文件}
+\justifying
+数据集的核心协议模型文件是 \texttt{ENC.pv} 和 \texttt{MAC.pv}。前者用于描述一类以加密机制为重点的协议建模方式，后者用于描述以消息认证机制为重点的协议建模方式。这两个文件共同构成了数据集的主体，因为后续所有查询和攻击者配置都是围绕它们展开的。
+
+\noindent
+\texttt{lib.pvl} 为协议模型提供公共定义，\texttt{query.pvl} 汇总安全目标查询，\texttt{attacker.pvl} 则给出攻击者能力与攻击过程描述。它们与主模型文件配合使用，使数据集中的不同验证任务能够在统一的形式化语义下运行。因此，从数据集视角看，这几类文件共同构成了“主数据”，也是理解整个验证流程的基础。
+
+\subsection{查询任务文件}
+\justifying
+为便于逐项执行和单独分析，数据集将查询任务拆分为多个独立文件。认证相关的任务可由 \texttt{Auth\_A1.pvl}、\texttt{Auth\_A2.pvl}、\texttt{Auth\_B.pvl} 至 \texttt{Auth\_H.pvl} 体现；拒绝服务相关任务体现在 \texttt{DoS\_A.pvl}、\texttt{DoS\_B.pvl} 和 \texttt{DoS\_C.pvl}；完整性与权限控制相关任务分别由 \texttt{Integrity.pvl} 和 \texttt{Permission.pvl} 表示；隐私相关任务由 \texttt{Pri\_A.pvl} 和 \texttt{Pri\_B.pvl} 描述；可达性相关任务由 \texttt{ReachabilityA.pvl}、\texttt{ReachabilityB.pvl} 和 \texttt{ReachabilityDIS.pvl} 描述；而 \texttt{Sec\_Channel.pvl}、\texttt{Sec\_Data.pvl}、\texttt{Sec\_KM1.pvl}、\texttt{Sec\_KM2.pvl}、\texttt{Sec\_KM3.pvl}、\texttt{Sec\_SessK1.pvl}、\texttt{Sec\_SessK2.pvl} 和 \texttt{Sec\_SessKupdate.pvl} 则用于表达信道、数据和会话密钥相关的安全目标。
+
+\noindent
+将查询拆分为独立文件有两个直接好处。第一，研究者可以只针对某一类问题开展局部分析，而不必每次都运行完整任务集合。第二，单独文件形式让每个安全目标在数据集中的语义边界更清晰，有利于结果整理、横向比较和后续复用。从数据集建设角度看，这一拆分方式让“安全目标集合”本身也成为可直接调用的数据对象。
+
+\subsection{攻击场景文件}
+\justifying
+攻击场景是该数据集的重要组成部分。项目通过 \texttt{attacker.pvl} 给出统一的攻击者能力定义，并围绕这些能力扩展出多种分析场景。根据文件命名可以看出，数据集至少覆盖了基础场景、恶意参与者场景、参与者失陷场景、认证机构异常场景、权限机构异常场景以及安全发现服务相关场景。典型文件名包括 \texttt{ENC-Base.pv}、\texttt{ENC-MaliciousParticipant.pv}、\texttt{ENC-CompromisedParticipantA.pv}、\texttt{ENC-BadAuthCA.pv}、\texttt{ENC-BadPermCA.pv}，以及对应的 \texttt{MAC-Base.pv}、\texttt{MAC-MaliciousParticipant.pv}、\texttt{MAC-CompromisedParticipantA.pv}、\texttt{MAC-BadAuthCA.pv} 和 \texttt{MAC-BadPermCA.pv} 等。
+
+\noindent
+这些场景文件的意义在于，它们把“协议在何种攻击能力下被分析”这个条件显式保存了下来。也就是说，数据集不只是在保存结果，还在保存结果成立的前提。对于做重复实验和对比分析的人来说，这一点非常关键，因为同一个查询在不同攻击能力下可能得到完全不同的结论。
+
+\subsection{自动化分析与整理脚本}
+\justifying
+数据集中的自动化脚本主要包括 \texttt{Paralyzer.py}、\texttt{Resulter.py} 和 \texttt{Timer.py}。\texttt{Paralyzer.py} 负责读取主模型、查询文件与攻击者定义，并将它们组合成可执行的批量验证任务。\texttt{Resulter.py} 用于读取任务结果并生成结果汇总表。\texttt{Timer.py} 则进一步处理运行耗时信息，给出任务时间分布上的辅助统计。
+
+\noindent
+这类脚本虽然本身不是协议模型，但在数据集里扮演着“数据处理程序”的角色。它们把原本需要手工执行的大量模型组合与查询任务自动化了，使数据集不仅可读，而且可运行、可整理、可复查。因此，如果把整个项目视作一个数据集，那么这些脚本就相当于配套的数据处理方法说明和可执行实现。
+
+\subsection{验证结果文件}
+\justifying
+验证结果文件是该数据集最直接的输出部分。项目中保存了逐任务的 \texttt{output.log} 文件，以及以 \texttt{TRUE}、\texttt{FALSE}、\texttt{CANNOTRESULT\_FOUND} 等方式命名的结果标记文件。这些文件对应具体的“攻击场景--查询任务”组合，能够让使用者直接判断某个安全性质在给定条件下是否成立。
+
+\noindent
+除文本输出外，数据集还保留了大量可视化与轨迹类文件，例如 \texttt{trace1.pdf}、\texttt{trace2.pdf}、\texttt{trace1.html}、\texttt{derivation1.html}、\texttt{clauses1.html} 等。这些文件对理解分析结论尤其重要，因为它们不仅告诉使用者“结论是什么”，还帮助使用者进一步查看“为什么会得到这个结论”。另外，\texttt{results.xlsx} 和 \texttt{result-timeout.txt} 则提供了结果汇总与时间信息，适合用于整体统计与横向对比。
+
+\section{数据质量控制与验证}
+\justifying
+该数据集的质量控制主要体现在模型组织、结果保存和结果复核三个方面。首先，协议主模型、攻击者模型和查询任务被拆分为相互独立但可重新组合的文件，这种组织方式有助于降低手工修改造成的不一致问题。其次，每一个验证任务都保存了原始日志文件和结果标记文件，使分析过程具备可追溯性。再次，项目同时保留了轨迹文件、推理页面和汇总表，使研究者可以从不同层面检查结论是否一致。
+
+\begin{enumerate}
+\item 主模型文件与攻击者模型分离，便于逐项核对分析前提；
+\item 查询文件单独命名，便于对每项安全目标进行独立验证；
+\item 每个验证任务保留 \texttt{output.log} 和结果标记文件，便于回溯；
+\item \texttt{trace*.pdf}、\texttt{trace*.html} 和 \texttt{derivation*.html} 等文件可辅助人工核查；
+\item \texttt{results.xlsx} 用于汇总不同任务结果，减少人工整理错误；
+\item \texttt{result-timeout.txt} 可辅助识别异常耗时任务。
+\end{enumerate}
+
+\noindent
+在这一过程中，最关键的验证特点是“将协议模型、攻击前提和查询任务显式解耦，再通过程序重新组合”。这样做的好处在于，研究者既可以保持统一的主模型，又可以灵活替换攻击能力和安全目标，而不必为每一种组合手工重写完整模型。换言之，数据集中的每一条验证结果都不是孤立文件，而是由主模型、攻击场景和查询任务共同生成的分析样本。
+
+\section{数据价值}
+\justifying
+该数据集的价值主要体现在以下几个方面：
+
+\begin{enumerate}
+\item 同时包含模型、查询、攻击场景、脚本和结果文件，能够完整反映形式化验证流程；
+\item 查询任务按类别拆分，便于逐项验证，也便于后续研究复用已有安全目标；
+\item 攻击场景覆盖基础、恶意、失陷和机构异常等多种情况，适合开展对比分析；
+\item 结果以日志、轨迹和汇总表等多种形式保存，有助于支持论文结论复核；
+\item 数据集可直接服务于 ProVerif 自动化分析流程复现，并可作为后续攻击建模与协议扩展分析的基础。
+\end{enumerate}
+
+\end{document}

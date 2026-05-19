@@ -1,0 +1,762 @@
+             A Formal Analysis of Data Distribution Service Security
+                    Binghan Wang                                                           Hui Li                                       Jingjing Guan
+          Beijing University of Posts and                                Beijing University of Posts and                        Beijing University of Posts and
+               Telecommunications                                             Telecommunications                                     Telecommunications
+                   Beijing, China                                                 Beijing, China                                        Beijing, China
+                biing@bupt.edu.cn                                              lihuill@bupt.edu.cn                                   guaner@bupt.edu.cn
+
+ABSTRACT                                                                                              as transportation, healthcare, autonomous cars, energy systems,
+The Data Distribution Service (DDS) constructs a highly avail-                                        aerospace, and more [16]. Currently, there are many open-source
+able data transmission middleware based on the publish-subscribe                                      and commercial implementations [19], such as Fast DDS [15], Cy-
+model, widely used in the Internet of Things environment. To im-                                      clone DDS [13], and Connext DDS [40]. Many industries have also
+prove the security of DDS, the Object Management Group for-                                           formulated specifications based on DDS that meet their needs[22],
+mulated the DDS Security, which provides security mechanisms                                          such as OpenFMB [25], MD PnP [42], GVA [41], and ROS2 [31].
+for DDS in the form of security plugins. However, the security of                                     According to a study[32], there are over 600 distinct public-facing
+the DDS Security protocol has not been fully analyzed. We analyze                                     DDS services in 34 countries affecting 100 organizations.
+DDS Security through formal methods. We model the security goals                                          To provide more secure communication, OMG released the DDS
+and protocol flow of the DDS Security using ProVerif and evaluate                                     Security 1.1[18] in 2018, which extends the DDS standard by defin-
+whether its security goals can be met in different scenarios. Our                                     ing the Service Plugin Interface (SPI) architecture, built-in imple-
+analysis confirms previously manually identified vulnerabilities in                                   mentations of SPI, and security models of SPI to provide the security
+an automated way and reveals new attacks. We discovered the per-                                      functions for DDS. It includes five SPIs: Authentication, Access Con-
+mission file impersonation attack, the denial of service attack, the                                  trol, Cryptographic, Logging, and Data Tagging. After the release
+degradation attack, and the privacy leakage attack guided by the                                      of DDS Security, many industry standards require the use of DDS
+formal analysis result. For these threats, we propose corresponding                                   Security to provide security protection [21], such as SROS2 [2],
+mitigation measures and recommendations.                                                              which incorporates DDS Security into ROS2.
+                                                                                                          Previous research on DDS and its security specification has un-
+CCS CONCEPTS                                                                                          covered various security issues[7]. Some vulnerabilities in the DDS
+                                                                                                      standard and its implementations have been discovered through
+• Security and privacy → Security protocols; Formal security
+                                                                                                      code auditing, fuzz testing, etc. [32, 33, 35–37], including malicious
+models; Logic and verification.
+                                                                                                      traffic construction, buffer overflow, and incorrect configuration
+KEYWORDS                                                                                              files. Besides, the formal method has been used to analyze DDS
+                                                                                                      and its security specifications [10, 45]. They sorted out the proto-
+DDS Security, Formal Analysis, IoT Security, Protocol Verification                                    col flow of DDS and DDS Security, and verified properties such
+ACM Reference Format:                                                                                 as reachability, fairness and consistency. They also made recom-
+Binghan Wang, Hui Li, and Jingjing Guan. 2024. A Formal Analysis of Data                              mendations to enhance security. However, there are limitations in
+Distribution Service Security. In ACM Asia Conference on Computer and                                 their works: i) The analysis of the security goals of DDS Security
+Communications Security (ASIA CCS ’24), July 1–5, 2024, Singapore, Singapore.
+                                                                                                      is not comprehensive enough. Only security goals such as authen-
+ACM, New York, NY, USA, 12 pages. https://doi.org/10.1145/3634737.3656288
+                                                                                                      tication and consistency of key agreement were analyzed, while
+1     INTRODUCTION                                                                                    other security goals (e.g. access control and privacy in our work)
+                                                                                                      have not been proven. ii) The protocol flow of DDS Security has not
+The Data Distribution Service (DDS) [17] developed by the Object                                      been completely formally modeled and analyzed, neglecting flaws
+Management Group (OMG) is an open communication interconnec-                                          in the protocol. iii) The attacker’s ability is relatively limited, and
+tion standard based on the publish-subscribe model [26]. It defines a                                 the short-board effect in the actual deployment scenario, such as
+peer-to-peer communication scheme among IoT applications in the                                       the leakage of private keys of vulnerable devices, is not considered.
+form of middleware protocols and API standards. Applications us-
+ing DDS communicate by publishing and subscribing to structured
+messages on topics. This data-centric characteristic promotes its
+extensive use in the Industrial Internet of Things (IIoT) fields such                                    Approach. To systematically evaluate the DDS Security, we re-
+                                                                                                      sort to formal methods, which have been utilized for comprehensive
+Permission to make digital or hard copies of all or part of this work for personal or
+classroom use is granted without fee provided that copies are not made or distributed                 protocol analysis. Formal methods have been successfully applied
+for profit or commercial advantage and that copies bear this notice and the full citation             to verify various security mechanisms and discover attacks, such as
+on the first page. Copyrights for components of this work owned by others than the                    Needham-Schroeder [29], 5G Handover [38], TPM 2.0 [44], 5G-AKA
+author(s) must be honored. Abstracting with credit is permitted. To copy otherwise, or
+republish, to post on servers or to redistribute to lists, requires prior specific permission         [8], TLS 1.3 [4], Remote SIM Provision [1], etc. Using formal meth-
+and/or a fee. Request permissions from permissions@acm.org.                                           ods to analyze DDS Security is challenging: i) Security mechanisms
+ASIA CCS ’24, July 1–5, 2024, Singapore, Singapore                                                    and security goals are implied over 800 pages across 4 documents,
+© 2024 Copyright held by the owner/author(s). Publication rights licensed to ACM.
+ACM ISBN 979-8-4007-0482-6/24/07                                                                      which requires extensive analysis and interpretation of the doc-
+https://doi.org/10.1145/3634737.3656288                                                               uments to construct formal models. ii) In addition to analyzing
+
+
+
+
+                                                                                                716
+ASIA CCS ’24, July 1–5, 2024, Singapore, Singapore                                                                 Binghan Wang, Hui Li, and Jingjing Guan
+
+
+normal execution, various attacker capabilities and different proto-
+col execution scenarios need to be considered to comprehensively
+evaluate the security of DDS Security. iii) The DDS Security is com-
+plicated with phases and scenarios, which should be considered in
+the analysis.
+   Contributions. The contributions of our work are summarized
+as follows:
+(1) We summarize the complete protocol flows and threat models
+    of the DDS Security, and formally describe the security goals by
+    sorting out the specification documents and referencing open-
+    source implementation. We consider various security goals, in-
+    cluding authentication, confidentiality, integrity, access control,
+    and privacy.
+(2) We provide the first comprehensive formal model of DDS Se-
+    curity to discover vulnerabilities, with an in-depth study of the
+    protocol flow and implementation.
+                                                                                             Figure 1: Architecture of DDS Security
+(3) We carry out an automatic verification in the symbolic model us-
+    ing ProVerif. We developed a parallel analysis script to optimize
+    computing efficiency, which was applied in our work.                            Discovery is a service responsible for bootstrapping commu-
+(4) Guided by the analysis results, we find some undisclosed attacks             nication and starting up the system in DDS [20]. In DDS Security,
+    and potential threats. Their causes are also analyzed.                       the discovery service informs participants to perform authentica-
+(5) We make some specific improvement recommendations to miti-                   tion protocols and to transport access control messages through
+    gate the discovered attacks and enhance the security of the DDS              the built-in discovery topic. It communicates with participants
+    Security.                                                                    separately, transmitting heartbeat and status data to ensure the
+   Outline. We organize the rest of the paper as follows. Section                availability of the whole system. To refine the granularity of analy-
+2 introduces the architecture and entities of DDS Security, and                  sis, the discovery service is abstracted as the Discovery entity to
+describes its protocol flow in detail. Section 3 presents the threat             simulate communication on the built-in discovery topic through
+model and specific attacker scenarios, and elaborates on the secu-               interactions with participants.
+rity goals. In Section 4, we present modeling and analysis using                    Participants can communicate with each other using multicast
+ProVerif, and introduce the parallel analysis script used in this paper.         and transport layer protocols (such as UDP/IP), so the channel
+Section 5 summarizes the analysis results, discloses new attacks                 between participants is a public channel. When using the built-
+and potential threats in the DDS Security, analyzes their causes, and            in discovery topic, discovery message is also transmitted through
+provides suggestions for improvement. Section 6 reviews related                  UDP/IP. Therefore, the channel between participants and Discovery
+work. Section 7 concludes the paper.                                             is also a public channel.
+
+2     OVERVIEW                                                                   2.2    Protocol Phases
+We first introduce the architecture and entities of DDS Security,
+followed by a description of protocol phases. Then we elaborate
+the protocol flow of DDS Security.
+
+2.1     Architecture and Entities
+DDS Security offers a suite of security functions for the DDS mid-
+dleware to enable secure communication between applications
+on different operating systems and programming languages. The
+applications use the communication capabilities provided by the
+participants by calling the API, subscribing to the topic, and pub-
+lishing a message on the topic. Its architecture is shown in Figure
+1, which defines two types of entities: Participant and Discovery.
+   Participants are the communication representatives of the up-
+per applications in DDS Security. They communicate peer-to-peer
+                                                                                           Figure 2: Protocol Phases of DDS Security
+based on the publish-subscribe model while creating, managing,
+and controlling data publishers, data subscribers, topics, and re-
+lated QoS policies. According to the requirements of DDS-related                    DDS Security defines protocol phases by SPI, including the au-
+specifications, participants will have the built-in discovery topic,             thentication plugin, the access control plugin, and the cryptographic
+which constitutes the discovery service.                                         plugin. Firstly, in the initialization, participants are bootstrapped
+
+
+
+
+                                                                           717
+A Formal Analysis of Data Distribution Service Security                                                      ASIA CCS ’24, July 1–5, 2024, Singapore, Singapore
+
+
+through the discovery service to set up security protocol. This is                to verify 𝐶𝑒𝑟𝑡 2 and checks if 𝐶 2 matches 𝐻𝑎𝑠ℎ(𝐶 2 ). After suc-
+followed by the execution of authentication and access control                    cessful verification, Participant1 uses 𝐶𝑒𝑟𝑡 2 to check the validity
+procedures. Lastly, participants carry out key negotiation and im-                of 𝑆𝑖𝑔2 and completes the authentication of Participant2. It then
+plement encrypted communication for specified topics. As shown                    computes 𝑆𝑆 = ⟨𝐷𝐻 2, 𝐷𝐻 1 ⟩ and calculates the signature 𝑆𝑖𝑔1 =
+in Figure 2, the discovery service coordinates participants 1 and                 𝑠𝑖𝑔𝑛(𝑃𝑟𝑖𝑣𝐾1, ⟨𝐻𝑎𝑠ℎ(𝐶 1 )|𝐶ℎ𝑙𝑔1 |𝐷𝐻 1 |𝐶ℎ𝑙𝑔2 |𝐷𝐻 2 |𝐻𝑎𝑠ℎ(𝐶 2 )⟩), send-
+2 to perform 4 phases sequentially: initialization, authentication,               ing the message⟨𝐻𝑎𝑠ℎ(𝐶 1 ), 𝐻𝑎𝑠ℎ(𝐶 2 ), 𝐷𝐻 1, 𝐷𝐻 2, 𝐶ℎ𝑙𝑔1, 𝐶ℎ𝑙𝑔2, 𝑆𝑖𝑔1 ⟩
+access control, and encrypted communication. The functions of                     to Participant2. Participant2 verifies 𝐻𝑎𝑠ℎ(𝐶 1 ), uses 𝐶𝑒𝑟𝑡 1 to vali-
+each phases are as follows:                                                       date the validity of 𝑆𝑖𝑔1 and completes the authentication of Par-
+(1) Initialization: Discovery transmits basic configuration informa-              ticipant1. Finally, it computes 𝑆𝑆 = ⟨𝐷𝐻 2, 𝐷𝐻 1 ⟩ and completes the
+    tion to activate the participants to perform the DDS Security                 DH key negotiation.
+    process.
+(2) Authentication: Participants use a certificate-based challenge-                   Access Control. During the access control phase, Participant2 cre-
+    response protocol to verify each others’ identities and establish             ates a new 𝑇𝑜𝑝𝑖𝑐 and sends the message⟨𝑃𝑒𝑟𝑚 2,𝑇𝑜𝑝𝑖𝑐, 𝑃𝑑𝑎𝑡𝑎 2 ⟩ to
+    a shared secret through Diffie-Hellman key exchange.                          Discovery. Discovery forwards the message ⟨𝑃𝑒𝑟𝑚 2,𝑇𝑜𝑝𝑖𝑐, 𝑃𝑑𝑎𝑡𝑎 2 ⟩
+(3) Access Control: Participants check operations performed by au-                to notify Participant1 of the new topic creation. Participant1 ver-
+    thenticated ones against permission files provided.                           ifies the validity of the digital signature in 𝑃𝑒𝑟𝑚 2 and compares
+(4) Enc-Communication: Participants derive key material using the                 the 𝐺𝑈 𝐼𝐷 2 in 𝑃𝑒𝑟𝑚 2 with the 𝐺𝑈 𝐼𝐷 2 in 𝑃𝑑𝑎𝑡𝑎 2 . Participant1 then
+    shared secret and the nonces, and generate session keys for                   checks whether Participant2 has permission to perform the topic
+    encrypted communication.                                                      creation operation by parsing the content of 𝑃𝑒𝑟𝑚 2 .
+                                                                                      The permission file is an XML-formatted document configured
+                                                                                  by administrators and preconfigured with a certificate. Example
+2.3     Protocol Flow                                                             DDS permission files are provided in [14]. It is based on the access
+Because the participants in DDS Security communicate peer-to-                     control matrix, specifying operations allowed or denied for partici-
+peer, we use the communication between two participants as an                     pants, such as creating/deleting topics and joining/leaving domains.
+example. Participant1 is the initiator of the security protocol, and              The digital signatures in the permission management file are gen-
+Participant2 is the responder. Figure 3 illustrates the complete pro-             erated by 𝐶𝐴, ensuring that i) the integrity of the permission file is
+tocol flow of DDS Security. Table 1 describes the abbreviations used              unaltered and ii) the permission file is approved by administrators.
+in the message flow.
+   Initialization. DDS Security relies on the employment of a dis-                   Enc-Communication. Participant1 computes 𝐾𝑀 = 𝐾𝐷𝐹 (𝑆𝑆,
+covery service to bootstrap the system and start the protocol. In                 𝐶ℎ𝑙𝑔1, 𝐶ℎ𝑙𝑔2 ) and uses 𝐾𝑀 as parameters for the encryption al-
+the initialization phase illustrated in Figure 3, each participant com-           gorithm to obtain CT, which is sent to Participant2. Participant2,
+putes 𝑃𝑑𝑎𝑡𝑎 = ⟨𝐺𝑈 𝐼 𝐷,𝑇𝑏𝑑 , 𝑄𝑜𝑆⟩ and sends the ⟨𝑃𝑑𝑎𝑡𝑎⟩ message to                 using the same 𝐾𝐷𝐹 , computes the identical 𝐾𝑀 and uses it to
+Discovery to register. Subsequently, Discovery selects Participant1               decrypt 𝐶𝑇 to verify the consistency of the encryption parameters.
+with the smaller 𝐺𝑈 𝐼𝐷 and sends the message ⟨𝑃𝑑𝑎𝑡𝑎 2, 𝑃𝑑𝑎𝑡𝑎 1 ⟩ to               Subsequently, Participant2 chooses a new 𝑠𝐼𝐷 and 𝐼𝑉 , assembles
+activate Participant1 to commence the authentication process.                     𝐶𝐻 , computes 𝑠𝐾𝑒𝑦 = 𝐻𝑀𝐴𝐶 (𝐾𝑀, 𝑠𝐼𝐷 |”𝑠𝑒𝑠𝑠𝑖𝑜𝑛𝐾𝑒𝑦”), and uses
+   Information exchange on the built-in discovery topic occurs                    𝑠𝐾𝑒𝑦 to encrypt application data, generating 𝑃𝑎𝑦𝑙𝑜𝑎𝑑. Participant2
+in plaintext. Securing this communication channel is challenging                  sends the message ⟨𝐶𝐻, 𝑃𝑎𝑦𝑙𝑜𝑎𝑑⟩ to Participant1. Upon receiving
+during system startup. Although DDS Security describes the built-                 the message, Participant1 parses the 𝐶𝐻 to obtain 𝑠𝐼𝐷 and 𝐼𝑉 , fol-
+in discovery topic as secure, it is due to the inclusion of security              lows the same process to generate 𝑠𝐾𝑒𝑦, and decrypts 𝑃𝑎𝑦𝑙𝑜𝑎𝑑.
+parameters and not the implementation of actual protective mea-                   When Participant1 needs to send encrypted data, it selects a differ-
+sures. Therefore, the assumption is that the communication channel                ent 𝑠𝐼𝐷 ′ and 𝐼𝑉 ′ and generates a different 𝑠𝐾𝑒𝑦 ′ while sharing the
+between participants and Discovery is public.                                     continuous 𝐾𝑀. Upon receiving⟨𝐶𝐻 ′, 𝑃𝑎𝑦𝑙𝑜𝑎𝑑 ′ ⟩, Participant2 de-
+                                                                                  rives 𝑠𝐾𝑒𝑦 ′ based on the information in 𝐶𝐻 ′ and decrypts 𝑃𝑎𝑦𝑙𝑜𝑎𝑑 ′ .
+   Authentication. Before accessing DDS, participants must precon-                Here, 𝐶𝐻 indicates how 𝑠𝐾𝑒𝑦 should be generated to decrypt the
+figure X.509 certificates, private keys, and the associated CA root               corresponding payload.
+certificate. Given DDS’s relatively constrained deployment scenar-                   DDS Security mandates the use of the AES-GCM-GMAC[11]
+ios and network environments, commercial PKI is generally not                     algorithm for data protection. AES-GCM takes the key, plaintext,
+used. Instead, administrators create a self-signed root certificate               IV, and additional information as input, ensuring the integrity of
+responsible for managing and issuing participant certificates.                    both the plaintext and additional information during encryption.
+   In the authentication phase, Participant1 generates fresh 𝐶ℎ𝑙𝑔1                The AES-GMAC algorithm only generates a message authentication
+and 𝐷𝐻 1 , assembles 𝐶 1 , and sends the message ⟨𝐶 1, 𝐻𝑎𝑠ℎ(𝐶 1 ), 𝐶ℎ𝑙𝑔1,         code without encrypting the plaintext. DDS Security allows the
+𝐷𝐻 1 ⟩ to Participant2. Participant2 uses 𝐶𝐴 to verify 𝐶𝑒𝑟𝑡 1 and                 configuration of using GCM or GMAC algorithms as needed or
+checks if 𝐶 1 matches 𝐻𝑎𝑠ℎ(𝐶 1 ). Upon successful verification, Partic-           opting not to perform message protection.
+ipant2 generates fresh 𝐶ℎ𝑙𝑔2 and 𝐷𝐻 2 , assembles 𝐶 2 , computes the                 The usage of 𝑠𝐾𝑒𝑦 is limited by a counter. Each participant main-
+signature 𝑆𝑖𝑔2 = 𝑠𝑖𝑔𝑛(𝑃𝑟𝑖𝑣𝐾2, ⟨𝐻𝑎𝑠ℎ(𝐶 2 )|𝐶ℎ𝑙𝑔2 |𝐷𝐻 2 |𝐶ℎ𝑙𝑔1 |𝐷𝐻 1                tains its counter, counting the number of message blocks (i.e., the
+|𝐻𝑎𝑠ℎ(𝐶 1 )⟩), and sends the message ⟨𝐶 2, 𝐻𝑎𝑠ℎ(𝐶 2 ), 𝐶ℎ𝑙𝑔1, 𝐶ℎ𝑙𝑔2,              usage of 𝑠𝐼𝐷 and 𝑠𝐾𝑒𝑦) sent in the current session. When the ses-
+𝐷𝐻 2, 𝐻𝑎𝑠ℎ(𝐶 1 ), 𝐷𝐻 1, 𝑆𝑖𝑔2 ⟩ to Participant1. Participant1 uses 𝐶𝐴              sion block counter exceeds the limit, the update mechanism is
+
+
+
+
+                                                                            718
+ASIA CCS ’24, July 1–5, 2024, Singapore, Singapore                                              Binghan Wang, Hui Li, and Jingjing Guan
+
+
+
+
+           Figure 3: DDS Security Protocol Flow, where ⟨⟩ represents message assembly and | represents concatenation.
+
+
+                                                              719
+A Formal Analysis of Data Distribution Service Security                                                       ASIA CCS ’24, July 1–5, 2024, Singapore, Singapore
+
+
+                                                          Table 1: Abbreviations and Descriptions.
+
+        Abbr.             Full names                                Descriptions
+       𝐺𝑈 𝐼 𝐷𝑖            Globally Unique IDentifier                The 16-byte identifier of participant i.
+        𝐶𝑒𝑟𝑡𝑖             Certificate                               The public key certificate of participant i.
+       𝑃𝑟𝑖𝑣𝐾𝑖             Private Key                               The private key of participant i.
+       𝑃𝑒𝑟𝑚𝑖              Permission                                The permission file of participant i, signed by the 𝐶𝐴.
+        𝑄𝑜𝑆𝑖              Quality of Service                        The policy on service behavior and transmission quality of participant i.
+         𝑇𝑏𝑑              Built-in discovery Topic                  The identifier for built-in discovery topic.
+        𝐴𝑙𝑔𝑜              Algorithm                                 The publicly available parameters of the algorithm.
+       𝑃𝑑𝑎𝑡𝑎𝑖             Participant Built-in Topic Data           The data of participants, consisting of 𝐺𝑈 𝐼𝐷𝑖 ,𝑇𝑏𝑑 , 𝑎𝑛𝑑𝑄𝑜𝑆𝑖 .
+       𝐶ℎ𝑙𝑔𝑖              Challenge                                 The nonce created by participant i.
+        𝐷𝐻𝑖               Diffie-Hellman public key                 The public argument generated by participant i in the DH key exchange.
+          𝐶𝑖              A shortcut for parameters                 A shortcut list consisting of 𝐶𝑒𝑟𝑡𝑖 , 𝑃𝑒𝑟𝑚𝑖 , 𝑃𝑑𝑎𝑡𝑎𝑖 , 𝑎𝑛𝑑 𝐴𝑙𝑔𝑜.
+         𝐶𝐴               Certificate Authority                     The root certificate used to issue 𝐶𝑒𝑟𝑡 and verify its validity.
+        𝑆𝑖𝑔𝑖              Signature                                 A signature generated by the participant i on parameters.
+          𝑆𝑆              Shared Secret                             The shared secret computed combining 𝐷𝐻 1 and 𝐷𝐻 2 with the DH secret key
+                                                                    each participant has. We use message assembly to represent this computation.
+         𝐾𝑀               Key Material                              The parameters for encryption mode negotiation and key derivation.
+         𝐶𝑇               Crypto Token                              The ciphertext transmitted during the encryption mode negotiation.
+         𝑠𝐼𝐷              session ID                                A session ID chosen by the sender.
+          𝐼𝑉              Initialization Vector                     The initial data needed when encrypted, increasing security.
+         𝐶𝐻               Crypto Header                             The prefix of the encrypted data, including 𝑠𝐼𝐷 and 𝐼𝑉 . Also used as the relevant
+                                                                    data for the AEAD algorithm.
+          𝑎𝐷              application Data                          The data of the upper layer application to be encrypted for transmission.
+        𝑠𝐾𝑒𝑦              session Key                               A session key used to encrypt the data.
+   𝑠𝑖𝑔𝑛(𝑠𝑘, 𝑑𝑎𝑡𝑎)         Signature generation function             Use the private key 𝑠𝑘 to sign 𝑑𝑎𝑡𝑎 and generate a digital signature.
+  𝑐ℎ𝑒𝑐𝑘 (𝑐𝑒𝑟𝑡, 𝑠𝑖𝑔)       Signature Verification Function           Use the public key in 𝑐𝑒𝑟𝑡 to check 𝑠𝑖𝑔.
+ 𝑣𝑒𝑟𝑖 𝑓 𝑦 (𝑐𝑒𝑟𝑡, 𝐶𝐴)      Cert. Verification Function               Use the public key in 𝐶𝐴 to check the validity of 𝑐𝑒𝑟𝑡.
+ 𝐾𝐷𝐹 (𝑘𝑒𝑦, 𝑑𝑎𝑡𝑎)          Key Derivation Function                   Use the HMAC-based key derivation function to generate KM.
+    𝑒𝑛𝑐 ()/𝑑𝑒𝑐 ()         Symmetric Encryption/Decryption           Use the AEAD algorithm to encrypt 𝑎𝐷, or encrypt 𝐶𝑇 . Note that parameters vary
+                                                                    per task.
+
+
+triggered. Participant increments 𝑠𝐼𝐷 and generates a new 𝑠𝐾𝑒𝑦 ′                   (2) Channels: We assume that channels between participants and
+for subsequent encryption.                                                             Discovery are insecure. The attacker can eavesdrop, block, or
+                                                                                       tamper with communication on these channels.
+                                                                                   (3) Entities: We assume that almost all participants and the discovery
+3     THREAT MODEL AND SECURITY GOALS                                                  are honest entities, and the attacker cannot obtain their private
+According to the 7.1 Section of DDS Security, a secure DDS system                      keys. Additionally, we assume that there could be a few partici-
+should provide the following security features: the confidentiality                    pants controlled by attackers through remote code execution,
+of data samples, the integrity of the data samples and the messages                    vulnerability exploitation, or physical means (e.g., espionage).
+that contain them, the authentication and authorization of DDS                     (4) Data Protections: We assume that the attacker only possesses
+entities(writers and readers), message-origin and data-source au-                      the root certificate 𝐶𝐴.
+thentication, and optionally, non-repudiation of data. In this section,
+we introduce the security assumptions and threat model based on                       DDS Security should safeguard against threats like unauthorized
+the actual deployment scenarios of DDS Security. By extracting and                 subscription, unauthorized publication, tampering and replay, and
+organizing relevant documents and standards, we elaborate on the                   unauthorized access to data, according to the DDS Security speci-
+security goals of DDS Security.                                                    fications. To be closer to the reality world, We assume that there
+                                                                                   are two attacker scenarios in DDS Security: Base and Malicious
+                                                                                   Participant(MP).
+3.1     Assumptions and Threat Model                                                  In the Base scenario, the attacker possesses the capabilities as
+(1) Cryptographic Algorithms: We assume that the cryptographic                     defined in the Dolev-Yao model attacker [6], having complete con-
+    algorithms are secure, meaning that without the correct key, the               trol over the channel. The attacker can control the communication
+    attacker cannot correctly encrypt/decrypt messages, or forge                   channel, including intercepting, modifying, forging, replaying, and
+    signatures.                                                                    analyzing messages.
+
+
+
+
+                                                                             720
+ASIA CCS ’24, July 1–5, 2024, Singapore, Singapore                                                               Binghan Wang, Hui Li, and Jingjing Guan
+
+
+   In the MP scenario, the attacker not only controls the channel             • (I-2) After sequentially performing discovery, topic creation,
+but also one of the legitimate participants, obtaining its private              topic discovery, permission check, and encrypted communica-
+key and other data. Such an attacker in the Base scenario is strong             tion, Participants achieve non-injective agreement in 𝐺𝑈 𝐼𝐷, 𝑃𝑒𝑟𝑚,
+enough for most security protocols. However, in the IoT deployment              𝑇𝑜𝑝𝑖𝑐, 𝑃𝑑𝑎𝑡𝑎, and 𝐶𝐻 .
+environment, with a multitude of devices and diverse systems and              • (I-3) After updating the session key, Participants achieved weak
+software, devices are likely to be invaded due to vulnerabilities or            agreement in 𝐺𝑈 𝐼𝐷, 𝐶𝐻 ′ and 𝑠𝐾𝑒𝑦 ′ .
+physical actions, so it’s not guaranteed that the internal storage               The DDS Security requires that operations performed by partici-
+of the entity won’t be compromised. Therefore, we strengthen                  pants are authorized, and their legitimacy is proven by providing
+the attacker with the ability to control an individual participant’s          valid permission documents. Check if operations are authorized
+internal storage. Note that we assume the compromised participant             through event sequencing and signature verification and confirm
+is not involved in the flow described in Figure 3, but is utilized by         the consistency of relevant data, which is formalized as AC-1.
+the attacker to threaten the security of the DDS system. With the
+private key of a participant, the attacker can behave as a malicious          • (AC-1) After sequentially performing authentication, topic cre-
+participant and construct attacks such as man in the middle.                    ation, topic discovery, and permission check, Participant1&2
+                                                                                achieve non-injective agreement in 𝐺𝑈 𝐼𝐷, 𝑃𝑒𝑟𝑚 and 𝑇𝑜𝑝𝑖𝑐.
+3.2     Security Goals                                                           Confidentiality Properties. Maintaining confidentiality means
+Based on the descriptions of Sections 7, 8, and 9 of the DDS Security         that data will not be leaked to attackers. This includes application
+1.1 specification and other documents, we summarize the security              data, keys, and other sensitive information. We defined confiden-
+goals of DDS Security, including authentication, data integrity,              tiality and privacy goals based on this.
+access control, confidentiality, and privacy properties.                         Ensure that private keys, key material, session keys, and appli-
+                                                                              cation data are not leaked, formalized as C-1.
+   Authentication Properties. We resort to Lowe’s authentication
+hierarchy [30] to accurately describe authentication properties,              • (C-1) 𝑃𝑟𝑖𝑣𝐾 is kept confidential at all times. 𝐾𝑀 and 𝑠𝐾𝑒𝑦 are
+including aliveness (not covered in the DDS Security), weak agree-              kept confidential after generation and update. Encrypted trans-
+ment, non-injective agreement, and injective agreement. Besides,                mitted application data remains confidential.
+we also formally described the data integrity and access control                  To protect the security of IoT systems, the privacy of devices
+properties with this hierarchy.                                               needs to be protected[27]. DDS Security should supplement privacy
+   Participants perform mutual authentication using certificates              security goals, which means the private data cannot be compro-
+issued by CA, and attackers cannot impersonate legitimate partici-            mised. In practice, the privacy of participants needs to be main-
+pants through attacks such as forgery, replay, or parallel sessions.          tained, meaning sensitive information such as permissions, capabil-
+After the authentication phase, Participants (identified by their re-         ities, or communication intentions remains confidential. Otherwise,
+spective GUIDs and Certs) achieve injective agreement through                 attackers can use this information to infer the actual functions
+challenge-response confirmation that each holds a valid certificate,          and upper-layer applications of participants, leading to the theft of
+formalized as AU-1. To defend against forgery, replay, and parallel           information from the entire system. This privacy is formalized as
+sessions, the protocol needs to ensure that each step performed by            P-1.
+participants progresses as expected, formalized as AU-2.
+                                                                              • (P-1) 𝑃𝑒𝑟𝑚, 𝑃𝑑𝑎𝑡𝑎 and 𝑇𝑜𝑝𝑖𝑐 should maintain their confidential-
+• (AU-1) After the authentication phase, Participant1 and Partici-              ity during the discovery and access control phases.
+  pant2 achieve injective agreement in 𝐺𝑈 𝐼 𝐷 and 𝐶𝑒𝑟𝑡.
+• (AU-2) Participants achieve injective agreement in 𝐺𝑈 𝐼𝐷, 𝐶ℎ𝑙𝑔,             4     MODELING DDS SECURITY IN PROVERIF
+  𝐷𝐻, 𝐾𝑀, 𝐶𝐻 and 𝑠𝐾𝑒𝑦 generated during protocol execution.
+                                                                              In this section, we introduce how we model and verify DDS Security
+   Denial-of-Service(DoS) attacks in the context of the IoT disrupt           in ProVerif. First, we make a brief introduction to the ProVerif. Then
+communication availability by consuming resources [12]. Attack-               we present the modeling of security goals, followed by a scenario
+ers exploit the authentication process at a lower cost, consuming             modeling about attacker capabilities and data protection modes.
+participant resources. To defend against DoS attacks, AU-3 is used            Finally, we introduce our parallel analysis script, which improves
+to formalize this security property.                                          the analysis efficiency in our work. All the modeling code, the script
+• (AU-3) Participants achieve weak agreement in 𝐶ℎ𝑙𝑔 and 𝐷𝐻                   and the results can be obtained in the repository [3].
+  during the authentication phase.
+   Encrypted application data must remain untampered with, for-               4.1    Overview of ProVerif
+malized as I-1. The DDS Security phases should be executed se-                ProVerif[5] is an automatic symbolic protocol verifier that can verify
+quentially, and data correspond consistently to prevent forgery,              properties of security protocols, such as correspondence assertions,
+replay, and forwarding attacks interfering with protocol execution.           reachability, and observational equivalence. The latest 2.05 ver-
+Unlike stepwise properties AU-2, global properties of the protocol            sion of ProVerif supports the construction of complex queries with
+are required here, formalized as I-2. Additionally, 𝑠𝐾𝑒𝑦 updates              features such as events, temporal variables, and nested correspon-
+must be perceived by both parties, formalized as I-3.                         dences. It can also display 𝑛𝑜𝑠𝑒𝑙𝑒𝑐𝑡 declarations tips to solve loop
+• (I-1) Participants achieve weak agreement in 𝑎𝐷 after transmit-             problems. With its powerful functionality and ease of use, ProVerif
+  ting data through an encrypted channel.                                     is capable of analyzing DDS Security.
+
+
+
+
+                                                                        721
+A Formal Analysis of Data Distribution Service Security                                                    ASIA CCS ’24, July 1–5, 2024, Singapore, Singapore
+
+
+4.2     Security Goals Modeling                                                 protection. Among them, mode iii) does not perform key negotia-
+Here, we provide a brief introduction to how to model security                  tion and encrypted communication, and the security goals related
+goals described in Section 3.2.                                                 to confidentiality cannot be achieved, so there is no need to analyze
+   Authentication properties are verified through correspondence                mode iii) separately. The initialization, authentication, and access
+assertions used to capture the relationships between events. If the             control of the three modes are the same. In mode i), the AES-GCM
+specified events occur in the correct order and the parameters are              algorithm is used to protect data, which is the ENC mode. In mode
+consistent, the related attribute is proven. The following query                ii), the AES-GMAC algorithm is used to generate the message au-
+indicates that if entity A performs event E1 with parameter x, then             thentication code, and the data are sent in plaintext, which is the
+entity B also performs event E2 with the same parameter. From the               MAC mode. We use two different cryptographic primitives in entity
+perspective of entity A, B has achieved non-injective consistency               process to model the two data protection modes.
+with A on parameter x.                                                          fun aead_enc(...): bitstring.
+query x:ID;                                                                     reduc forall ..., p:bitstring;
+event(E1(x)) ==> event(E2(x)).                                                  aead_dec(..., aead_enc(..., p)) = p.
+   For security goals such as I-2 and AC-1, which include multiple
+                                                                                fun aead_mac(...): bitstring.
+events and have a sequence requirement, we use nested correspon-
+                                                                                reduc forall ..., p:bitstring;
+dence assertions with temporal parameters to check them. The
+                                                                                aead_mac_check(..., p,aead_mac(..., p)) = true.
+following query indicates that the occurrence time of events E1, E2,
+and E3 is determined by the size relationship of variables t1, t2, and             We combine the two attacker scenarios and the two data pro-
+t3 (i.e., E1 occurs first), and term x is consistent.                           tection modes, corresponding to the 4 analysis scenarios shown in
+                                                                                Table 2.
+query x:ID, t1:time,t2:time,t3:time;
+event(E1(x))@t1 ==> event(E2(x))@t2                                             Table 2: Analysis scenarios of attacker capabilities and data
+&& event(E3(x))@t3                                                              protection modes.
+&& t1<t2 && t2<t3.
+   Confidentiality is a reachability property. ProVerif checks all pos-
+                                                                                   Attacker    Mode     Scenario Meaning
+sible protocol executions and attacker behaviors, inferring which
+terms are known to the attacker. With the following query state-                               ENC      Basic attacker, with encryption
+                                                                                      Base
+ment, ProVerif will check whether 𝑀 remains confidential when                                  MAC      Basic attacker, no encryption
+event E occurs. This will be used to check whether the confiden-                               ENC      MP attacker, with encryption
+                                                                                      MP
+tiality of key material and session keys in DDS Security is satisfied                          MAC      MP attacker, no encryption
+at different times.
+query M: bitstring;
+event(E()) && attacker(M) ==> false.
+                                                                                4.4    Parallel Analysis Script
+4.3     Scenario Modeling                                                       We observed that some queries take a longer time to deliver results,
+                                                                                and some may not even be able to yield results within a restricted
+Based on the attacker scenarios in Section 3.1 and the optional data
+                                                                                timeframe. In our model, a security goal corresponds to multiple
+protection mode described in the Enc-Communication phase, we
+                                                                                queries, and the verification of all security goals in one analysis
+introduce how to model different scenarios in DDS Security.
+                                                                                scenario necessitates 32 queries. If we analyze all 32 queries in 4
+   There are two attacker scenarios: Base and MP. In the Base sce-
+                                                                                scenarios serially, a complex query will block the overall analy-
+nario, the participant’s security mechanism is perfect. Attacker of
+                                                                                sis process, resulting in subsequent queries not being processed;
+ProVerif has "Dolev-Yao" capability, so there is no need to perform
+                                                                                whereas parallel analysis of each query can avoid blocking and
+any other actions. In the MP scenario, the attacker has invaded a
+                                                                                improve the overall analysis efficiency. However, ProVerif can only
+participant and obtained its secret information (e.g., the private
+                                                                                create one process for serial analysis by default, which does not
+key) through vulnerability exploitation [34] or physical means. So
+                                                                                take advantage of high-performance multicore computers.
+attacker can launch attacks on other participants with the iden-
+                                                                                   To solve this problem, we developed a Python script for multi-
+tity of a legitimate participant. We use process macro to model
+                                                                                process parallel analysis. The core idea is to maintain a fixed-
+the MP scenario. In the 𝑀𝑎𝑙𝑖𝑐𝑖𝑜𝑢𝑠𝑃𝑎𝑟𝑡𝑖𝑐𝑖𝑝𝑎𝑛𝑡, the compromised
+                                                                                capacity process pool, automatically generate commands, and cre-
+participant’s information (𝐺𝑈 𝐼𝐷, 𝐶𝑒𝑟𝑡, 𝑃𝑟𝑖𝑣𝐾, and 𝑃𝑒𝑟𝑚) is sent to
+                                                                                ate ProVerif processes for analysis. This script achieves full-process
+the public channel.
+                                                                                automation for query extraction, command generation, analysis
+let MaliciousParticipant()=                                                     execution, and result statistics.
+new GUID:GUID_t; new PrivK:SK_t;                                                   In our experiment, the time taken to produce results varied
+(* new other parameters *)                                                      widely across queries, ranging from 1.76 seconds to over 17000
+out(RTPS_Ch,(GUID,PrivK,Cert,Perm,DHAlgo));                                     seconds. Out of 128 queries(32 queries*4 scenarios), 91 could return
+0.                                                                              results within 10 seconds. We found that in the serial analysis,
+   DDS Security defines three data protection modes: i) confiden-               the time taken for faster queries to return results was extended if
+tiality and integrity protection; ii) integrity protection; and iii) no         slower queries were analyzed first. We were able to significantly
+
+
+
+
+                                                                          722
+ASIA CCS ’24, July 1–5, 2024, Singapore, Singapore                                                              Binghan Wang, Hui Li, and Jingjing Guan
+
+
+improve the efficiency of the analysis by using our parallel script.            MP Scenario. We found that all security goals cannot be met.
+Fast queries could return results independently, without waiting             When the device is compromised, private key leakage can be used
+for slower ones. This led to more comprehensive results in a shorter         to construct malicious operations, including data tampering or im-
+period.                                                                      personating other participants, which could lead to a multitude of
+                                                                             attacks. For the authentication properties, the attacker can interfere
+                                                                             with the authentication process through man-in-the-middle attacks
+5     SECURITY ANALYSIS                                                      with the leaked private key, resulting the AU-1 and AU-2 to be
+In this section, we present the formal verification results of DDS           false. For the confidentiality, the attacker can disrupt the key agree-
+Security. The formal verification has found design flaws in DDS              ment and encrypted communication between the two participants
+Security and given possible attack constructs. Section 5.1 presents          through replay attacks, resulting the C-1, I-1 and I-3 to be false.
+the analysis results. Section 5.2 introduces some attacks that exist         The MP scenario seriously damaged the normal operation of DDS
+in DDS Security. Section 5.3 provides corresponding mitigation               Security and may cause lots of attacks.
+suggestions.
+                                                                             5.2    Attacks
+5.1     Analysis Results                                                     Guided by the analysis results, we discover four types of attacks
+                                                                             in the Base scenario: i) the permission file impersonation attack,
+We ran the analysis script on a dual CPU workstation equipped
+                                                                             where attackers can steal legitimate permission files to perform
+with two Intel Xeon Gold 5218R @ 2.10 GHz and 256 GB of RAM.
+                                                                             operations protected by access control; ii) the denial-of-service
+The script is set to run 80 concurrent processes without limiting
+                                                                             (DoS) attack against the authentication phase, where attackers can
+the maximum memory usage. Table 3 organizes and extracts the
+                                                                             replace the challenge values and DH parameters arbitrarily, causing
+analysis results of all queries under each scenario and summarizes
+                                                                             the victim to perform signature and verification operations multiple
+them by security goals. Security goals such as AU-2 and I-2 are
+                                                                             times, exhausting resources; iii) the discovery service disruption at-
+verified by multiple queries, so they are marked as T in the table
+                                                                             tack, where attackers can interfere with the normal communication
+only when all results are True.
+                                                                             of participants by intercepting, forging, and replaying discovery
+   According to Table 3, when the participants are not compromised,
+                                                                             messages, rendering security mechanisms ineffective; and iv) the
+basic security goals such as mutual authentication, key confiden-
+                                                                             privacy leakage attack, where attackers can steal participants’ pri-
+tiality, and data integrity can be met, but others cannot. When the
+                                                                             vacy by collecting discovery messages and access control messages.
+participants are compromised, it is difficult to meet any security
+goal.
+   We provide the following analysis for the properties in the Base
+scenario and MP scenario:
+
+   Base Scenario. The mutual authentication property AU-1 used
+to confirm identity can be met, while the AU-2 and AU-3 cannot.
+Attackers can compromise AU-2 by modifying and replaying both
+the permission check request and discovery messages. Besides,
+AU-3 can be compromised by substituting fresh parameters and
+replaying the authentication request message.
+   Application data integrity I-1 and session key update I-3 can be
+met in both modes, while sequential execution I-2 cannot. The at-
+tacker can interfere with the normal execution order of the protocol
+or break the consistency of parameters by forging and tempering                     Figure 4: Permission File Impersonation Attack
+messages.
+   The access control property AC-1 cannot be met. Attackers can                Permission File Impersonation Attack. This attack is constructed
+intercept and tamper with permission check request messages to               based on the false AC-1. Permission check request messages are
+impersonate other participants to perform operations that require            easily intercepted and tampered with. When performing operations
+permissions.                                                                 that require permissions, the operation content and permission files
+   The confidentiality property C-1 can be met, except for a small           need to be passed through the discovery service, that is, in plaintext.
+issue. In ENC mode, key materials, session keys, and application             Attackers can intercept and tamper with messages, performing
+data are all kept confidential. In MAC mode, application data can            any operation allowed in the permission file. The receiver cannot
+be obtained by attackers, but key materials and session keys remain          confirm whether the actual sender’s identity of this message is
+confidential.                                                                consistent with the identity marked in the permission file.
+   The privacy P-1 of participants cannot be protected in all sce-              Taking the creation of a topic as an example, this attack is im-
+narios. Attackers can intercept the privacy information of partici-          plemented in two steps: i) Participant2 creates a new topic and
+pants, including permissions and topic identifiers, by eavesdropping         sends a topic creation request message, which is intercepted by
+on messages. Attackers can also collect participant identification           the attacker; ii) The attacker extracts the permission file from the
+𝐺𝑈 𝐼𝐷 and associate contextual operations with participants.                 message, creates a new topic defined by itself, and constructs a
+
+
+
+
+                                                                       723
+A Formal Analysis of Data Distribution Service Security                                                      ASIA CCS ’24, July 1–5, 2024, Singapore, Singapore
+
+
+                                 Table 3: Analysis Results of Security Goals in DDS Security. (T: True, F: False)
+
+                                                 Authentication       Confidentiality           Integrity            Access Control             Privacy
+    Attacker               Mode
+                                           AU-1       AU-2    AU-3         C-1            I-1       I-2      I-3            AC-1                  P-1
+                           ENC               T            F       F         T              T         F        T               F                     F
+       Base
+                           MAC               T            F       F         F              T         F        T               F                     F
+                           ENC               F            F       F         F              F         F        F               F                     F
+        MP
+                           MAC               F            F       F         F              F         F        F               F                     F
+
+
+topic discovery message to send to Participant1. This prevents the                   Discovery Service Disruption Attack and Degradation Attack. This
+victim from creating the expected topic, interfering with normal                  attack is constucted based on the false AU-2 and I-2. Attackers can
+communication. As shown in Figure 4, Participant1 accepts 𝑥𝑇𝑜𝑝𝑖𝑐,                 disrupt the normal operation of the discovery service by intercept-
+which is not the 𝑇𝑜𝑝𝑖𝑐 created by Participant2.                                   ing, tampering with, and forging discovery messages [33], which
+   The direct reason for this attack is that participants can not check           causes many attacks concerning DDS. The disturbed discovery
+whether the user of the permission file is its owner; the root cause is           service cannot accurately measure the information and scale of
+that the discovery service cannot protect permission check request                current participants, which in turn affects the normal operation of
+messages. For the creation of topics, the impact of the attacker is               DDS Security. We also discovered a series of attacks constructed by
+limited; for other operations, such as deleting topics, unsubscribing             disrupting the discovery service through the formal method. Figure
+from topics, leaving the domain, etc., it may cause greater failure               6 provides a general construct of these types of attacks.
+and serious damage to the DDS system.
+
+
+
+
+                                                                                          Figure 6: Discovery Service Disruption Attack
+                  Figure 5: Denial of Service Attack
+
+                                                                                     In the initialization phase, participants confirm whether the other
+   Denial-of-Service Attack. This attack is constucted based on the
+                                                                                  party supports the security mechanism through certain parameters
+false AU-3. In the analysis, we discover a DoS attack targeting the
+                                                                                  in 𝑃𝑑𝑎𝑡𝑎. For the participants who do not support DDS Security,
+authentication phase. This attack is achieved in two steps: i) The
+                                                                                  the access control plugin defines participant security attributes to
+attacker intercepts Participant1’s authentication handshake request
+                                                                                  indicate how to handle them. For example, when allow_unaut
+message; ii) The attacker arbitrarily replaces 𝐶ℎ𝑙𝑔1 and 𝐷𝐻 1 in the
+                                                                                  henticated_participants is TRUE, it will allow unauthenticated
+message, forges a large number of fresh authentication handshake
+                                                                                  participants to interact with it. We found that it is difficult for DDS
+requests and sends them to Participant2, triggering the victim to
+                                                                                  Security to resist downgrade attacks. The specific attack process
+perform operations. After receiving the message, Participant2 will
+                                                                                  is as follows: i) The attacker intercepts the 𝑃𝑑𝑎𝑡𝑎 transmitted by
+start the authentication process (such as certificate verification,
+                                                                                  participants in discovery messages; ii) The attacker tampers with
+signature calculation, etc.) and allocate resources. As shown in
+                                                                                  the security attribute values in 𝑃𝑑𝑎𝑡𝑎 2 (represented as tampering
+Figure 5, due to the limited computing resources of an IoT device, a
+                                                                                  with 𝑄𝑜𝑆 2 in Figure 6 and sends it to Participant1; and iii) Partici-
+large number of authentication handshake requests are received
+                                                                                  pant1 believes that Participant2 does not support DDS Security and
+and processed at the same time. Participant2 will be busy handling
+                                                                                  communicates with it using unprotected DDS. This attack makes
+useless cryptographic operations and unable to perform other tasks.
+                                                                                  DDS Security fail in systems where security configurations are not
+   Compared to the discovered denial-of-service attacks [32], this
+                                                                                  strict enough or need to be backward compatible.
+type of attack focuses on the authentication phase of DDS Security.
+The attacker constructs a large number of fresh authentication re-                   Privacy Leakage Attack. This attack is constructed based on the
+quests, triggering the victim to perform protocol operations and                  false P-1. DDS Security does not explicitly define privacy goals.
+consume resources. This kind of DoS attack is more covert and                     The following data are transmitted in plain text: 𝐺𝑈 𝐼𝐷, 𝑃𝑒𝑟𝑚, 𝑄𝑜𝑆,
+more likely to be triggered in IoT environments with security re-                 𝑇𝑜𝑝𝑖𝑐, 𝑃𝑑𝑎𝑡𝑎, participant security metadata, etc. These data can be
+quirements.                                                                       analyzed and used to leak the privacy of participants. We found
+
+
+
+
+                                                                            724
+ASIA CCS ’24, July 1–5, 2024, Singapore, Singapore                                                                Binghan Wang, Hui Li, and Jingjing Guan
+
+
+that permission files and topic identifiers may cause serious privacy          participant can accept verification within a given timeframe. This
+leaks.                                                                         requires the adjustment of suitable parameters based on the differ-
+   The public transmission of permission files on the discovery                ent capabilities and identities of the participants. Given that the
+service leaks the capabilities of the participants. By parsing the             majority of IoT devices do not have high communication demands
+permission file, a curious attacker can extract various sensitive              and do not frequently conduct security negotiations, this QoS can
+information, including the entity’s information and capabilities,              help in preventing participants from being overwhelmed by a large
+domains, and topics. Although the integrity of the permission file is          number of authentication requests. Additionally, it is necessary
+protected by the digital signature, the privacy exposed due to plain           to establish logging and alarm mechanisms to identify abnormal
+text transmission provides possibilities for the attacker to take fur-         behavior. For instance, reaching the authentication limit due to a
+ther actions. For example, in a permission file impersonation attack,          denial-of-service attack against the security protocol should trigger
+the attacker pretends to be a participant to perform operations and            an alarm message. This would require the integration of the logging
+pass permission checks by parsing the capabilities indicated in the            plugin and configurations set by the administrator.
+permission file (such as creating topics). Attackers can also guess
+upper-level applications by listening to network traffic to obtain                Establish a Secure Channel for Access Control. One solution to
+multiple permission files. For example, a participant with permis-             the permission file impersonation attack is as follows: Participant1
+sion to create and delete topics may be a management device, while             needs to check if the participant specified in the received permis-
+a participant with only publishing permission may be a sensor.                 sion file is the same as the participant who applies for permission
+   The topic identifier is composed of a name, a type, and a 𝑄𝑜𝑆,              through Discovery. However, since the discovery message cannot
+which can be used to infer the purpose and content of the topic.               guarantee that the data source is reliable, it cannot be achieved
+The name is a string; the type indicates the data type of its carrying         under the existing conditions. Applying digital signatures may be
+message; and the 𝑄𝑜𝑆 controls the reading and writing capabilities.            helpful, but it can lead to additional costs. We recommend that
+Attackers can analyze the intercepted topic identifiers to guess the           after mutual authentication is completed, the participants negotiate
+functions of the participants and the types of messages they trans-            a discovery service key to establish a secure discovery service or
+mit and understand the communication intentions. For example,                  create a secure permission topic, use an encrypted channel to trans-
+there is a topic called weatherReport that contains two types of data:         mit permission messages to protect permission operations. This
+temperature and humidity. Attackers can collect the name and data              encrypted channel can be also used in the other process. We check
+types, thereby inferring the specific functions of the participants.           this idea in the ProVerif, which leads to a true result on AC-1. Other
+   The impact of this attack is directly related to the applications           goals achieved true results or "cannot be proven", which means
+using DDS. Assuming a protected automated factory (such as a                   ProVerif cannot construct a real attack on these.
+nuclear facility) uses DDS as a communication middleware and
+enables DDS security. After the attackers invade the network, it is               Introduce Privacy Protection Mechanisms. The standard’s descrip-
+challenging for them to impersonate or eavesdrop on application                tion of security goals is fragmented, with few requirements related
+data. However, they can collect permission files and analyze topic             to privacy. We recommend enhancing the confidentiality of partici-
+identifiers to infer the equipment functions in the factory or guess           pant permissions and capabilities, and the unlinkability of commu-
+the product processes of the factory. This private information is also         nication intentions. i) Avoid frequently disclosing information on
+exploited by other attacks targeting DDS implementations [32].                 discovery services or disclosing information after being triggered il-
+                                                                               legally by attackers. ii) Avoid active transmission of permission files
+5.3     Recommendations                                                        on public channels (such as during the authentication phase). iii)
+                                                                               Consider using anonymous identities or introducing randomized
+We suggest several recommendations to mitigate the attacks.
+                                                                               parameters to the topic identifier, making it impossible for attack-
+   Modify Discovery Service. Permission file impersonation attacks,            ers to distinguish the communication intentions of participants
+discovery service disruption attacks, and privacy leak attacks are             through unlinkability.
+all related to the unprotected discovery service. We recommend
+making the following modifications to the discovery service: i)                   Monitor Malicious Participants. When there are monitoring and
+For important discovery messages (such as discovery registration               suppression measures, the behavior of MP will be restricted. We
+and permission operations), there should be expiration times and               made two recommendations for the MP scenario: i) Use certificate
+signatures to prevent replay and tampering attacks. ii) Use the                revocation list (CRL) mechanism[23] to suppress the actions of
+GUID whitelist mechanism in a network environment with a limited               malicious entities; ii) Use the Logging and Data Tagging plugins
+number of participants. iii) Carry out detection and filtering at the          defined in DDS Security to monitor and alert in time. Commercial
+network level to suppress the behavior of illegal messages and                 public key infrastructure (PKI) maintains CRLs, but in self-signed
+abnormal message sources. iv) Consider incorporating optional                  certificates or IoT environments, this mechanism is rarely enabled.
+discovery strategies to prevent privacy leaks or message collection,           DDS Security defines logging and data tagging plugins, which can
+which can result from excessively active responses to discovery                record malicious behavior. This will increase management and
+messages.                                                                      deployment costs, and some DDS implementations have not fully
+                                                                               implemented these two plugins. Due to the serious security issues
+   Set Authentication Initiation Time Interval. We propose the in-             caused by MP, it is imperative for DDS Security to provide control
+troduction of a QoS setting that restricts the frequency at which a            measures for private key leakage.
+
+
+
+
+                                                                         725
+A Formal Analysis of Data Distribution Service Security                                                        ASIA CCS ’24, July 1–5, 2024, Singapore, Singapore
+
+
+6    RELATED WORK                                                             ACKNOWLEDGMENTS
+Researchers have discovered many issues in DDS and DDS Security               This work was supported by the National Key Research and Devel-
+implementations and deployments through code auditing and fuzz                opment Program of China under Grant 2022YFB2902203. We thank
+testing. Maggi et al. [32] reported related vulnerabilities and pre-          the anonymous reviewers for their valuable comments.
+sented a manual and informal analysis of DDS, discussing potential
+security issues and exploitation methods. Michaud et al. [33] dis-            REFERENCES
+covered several security issues for manipulating DDS to perform                [1] Abu Shohel Ahmed, Aleksi Peltonen, Mohit Sethi, and Tuomas Aura. 2023.
+malicious activities and demonstrated five attack methods. White                   Security Analysis of the Consumer Remote SIM Provisioning Protocol.
+et al. [46] found that unverified clients in DDS may be used to                    arXiv:2211.15323 [cs.CR]
+                                                                               [2] Mikael Arguedas. 2023. SROS2. Retrieved November 21, 2023 from https:
+enumerate devices to scout network information, which may also                     //github.com/ros2/sros2
+lead to denial-of-service attacks. These studies have discovered               [3] The Authors. 2023. DDS-SecurityVerif. Retrieved November 21, 2023 from
+                                                                                   https://github.com/biiNG/DDS-SecurityVerif
+important security issues in DDS and its security specifications,              [4] Karthikeyan Bhargavan, Vincent Cheval, and Christopher Wood. 2022. A sym-
+gradually patched vulnerabilities and perfected the protocol.                      bolic analysis of privacy for tls 1.3 with encrypted client hello. In Proceedings
+    There are also some attempts to analyze DDS using formal meth-                 of the 2022 ACM SIGSAC Conference on Computer and Communications Security.
+                                                                                   365–379.
+ods. White et al. [45] achieved the reconnaissance of DDS network              [5] Bruno Blanchet et al. 2016. Modeling and verifying security protocols with the
+topology by analyzing the context of the connection and sniffing                   applied pi calculus and ProVerif. Foundations and Trends® in Privacy and Security
+network traffic, through formal verification and model checking.                   1, 1-2 (2016), 1–135.
+                                                                               [6] Iliano Cervesato. 2001. The Dolev-Yao intruder is the most powerful attacker. In
+Although this paper presents an approach for conducting passive                    16th Annual Symposium on Logic in Computer Science—LICS, Vol. 1. Citeseer, 1–2.
+network reconnaissance upon DDS Security, no formal model was                  [7] CISA. 2022. Multiple Data Distribution Service (DDS) implementations (Update
+                                                                                   A). Retrieved November 21, 2023 from https://www.cisa.gov/news-events/ics-
+given, and security goals are not fully verified. Du et al. [10] used              advisories/icsa-21-315-02
+CPN Tools [39] to analyze the security issues of DDS under the                 [8] Cas Cremers and Martin Dehnel-Wild. 2019. Component-based formal analysis of
+Dolev-Yao model. They pointed out that DDS Security lacks fair-                    5G-AKA: Channel assumptions and session confusion. In Network and Distributed
+                                                                                   System Security Symposium (NDSS). Internet Society.
+ness and consistency in the process of establishing shared keys, and           [9] Gelei Deng, Guowen Xu, Yuan Zhou, Tianwei Zhang, and Yang Liu. 2022. On the
+may be subject to replay or forgery attacks. They described this                   (In) Security of Secure ROS2. In Proceedings of the 2022 ACM SIGSAC Conference
+attack in CPN Tools while proposing to improve the protocol using                  on Computer and Communications Security. 739–753.
+                                                                              [10] Jinze Du, Chengtai Gao, and Tao Feng. 2022. Formal Safety Assessment and
+timestamps. However, the model description of the DDS Security                     Improvement of DDS Protocol for Industrial Data Distribution Service. Future
+protocol was simple, and it did not model the complete process.                    Internet 15, 1 (2022), 24.
+                                                                              [11] Morris Dworkin. 2007. Recommendation for block cipher modes of operation:
+The analysis of security goals was also limited.                                   Galois/Counter Mode (GCM) and GMAC. Technical Report. National Institute of
+    Besides, some studies use formal methods to analyze DDS in                     Standards and Technology.
+ROS2. Liu et al. [28] focused on the formalized modeling and auto-            [12] Emina Džaferović, Ajla Sokol, Ali Abd Almisreb, and Syamimi Mohd Norzeli.
+                                                                                   2019. DoS and DDoS vulnerability of IoT: a review. Sustainable Engineering and
+matic verification of DDS in ROS2. They established a distributed                  Innovation 1, 1 (2019), 43–48.
+model including interface parameters in PRISM [24] and verified the           [13] Eclipse. 2023. Cyclone DDS. Retrieved November 21, 2023 from https://projects.
+security, liveliness, and priority characteristics dependent on DDS                eclipse.org/projects/iot.cyclonedds
+                                                                              [14] eProsima. 2019.       DDS:Access:Permissions.          Retrieved November 21,
+implementation in ROS2. However, they did not analyze the DDS                      2023 from https://fast-dds.docs.eprosima.com/en/latest/fastdds/security/access_
+Security, and they only paid attention to the relationship between                 control_plugin/access_control_plugin.html
+                                                                              [15] eProsima. 2023. Fast DDS. Retrieved November 21, 2023 from https://www.
+QoS policy and performance in DDS. Deng et al. [9] used CSP#                       eprosima.com/index.php/resources-all/whitepapers/dds
+[43] to extract the system communication process of ROS2 [31].                [16] Marisol García-Valls, Jorge Domínguez-Poblete, Imad Eddine Touahria, and
+They checked whether the SROS2 [2] security module was effective                   Chenyang Lu. 2018. Integration of data distribution service and distributed
+                                                                                   partitioned systems. Journal of Systems Architecture 83 (2018), 23–31.
+and whether the call to DDS Security was correct. However, they               [17] Object Management Group. 2015. OMG Data Distribution Service Specification
+mainly focused on the security after ROS2 integrates DDS, and did                  Version 1.4. Retrieved November 21, 2023 from https://www.omg.org/spec/DDS/
+not analyze the process and security goals of DDS Security.                   [18] Object Management Group. 2018. DDS Security Specification Version 1.1. Retrieved
+                                                                                   November 21, 2023 from https://www.omg.org/spec/DDS-SECURITY/1.1
+    Different from previous works, we provide a precise and com-              [19] Object Management Group. 2019. DDS Vendor directory Listing. Retrieved
+prehensive formal model for DDS Security and formally describe                     November 21, 2023 from https://www.omg.org/dds-directory/vendor/list.htm
+                                                                              [20] Object Management Group. 2022. DDS Interoperability Wire Protocol Version 2.5.
+its security goals.                                                                Retrieved November 21, 2023 from https://www.omg.org/spec/DDSI-RTPS
+                                                                              [21] Object Management Group. 2023. DDS in Other Standards. Retrieved November
+                                                                                   21, 2023 from https://www.dds-foundation.org/dds-in-other-standards/
+7    CONCLUSION                                                               [22] Object Management Group. 2023. OMG Standards for Industries. Retrieved
+                                                                                   November 21, 2023 from https://www.omg.org/industries/index.htm
+In this paper, we conducted a formal analysis of DDS Security. We             [23] Jason J Haas, Yih-Chun Hu, and Kenneth P Laberteaux. 2011. Efficient certificate
+formalized its threat model, security goals, and specific scenarios.               revocation list organization and distribution. IEEE Journal on Selected Areas in
+We also introduce the privacy security goal. Then we evaluated                     Communications 29, 3 (2011), 595–604.
+                                                                              [24] Marta Kwiatkowska, Gethin Norman, and David Parker. 2011. PRISM 4.0: Veri-
+whether the protocol can fulfill the requirements under different                  fication of probabilistic real-time systems. In Computer Aided Verification: 23rd
+scenarios with ProVerif. With the results, we confirmed previously                 International Conference, CAV 2011, Snowbird, UT, USA, July 14-20, 2011. Proceed-
+                                                                                   ings 23. Springer, 585–591.
+discovered vulnerabilities in an automated way and disclosed sev-             [25] David Lawrence and Dwayne Bradley. 2016. Microgrids, OpenFMB and DDS at
+eral new attacks in DDS Security. Specifically, we found that DDS                  Duke Energy. Retrieved November 21, 2023 from https://community.rti.com/
+Security is unable to resist attackers under the MP scenario we                    presentation/microgrids-openfmb-and-dds-duke-energy
+                                                                              [26] Guoli Li and Hans-Arno Jacobsen. 2005. Composite subscriptions in content-
+designed. We offered several mitigation measures and recommen-                     based publish/subscribe systems. In ACM/IFIP/USENIX International Conference on
+dations to fix the problems in DDS Security.                                       Distributed Systems Platforms and Open Distributed Processing. Springer, 249–269.
+
+
+
+
+                                                                        726
+ASIA CCS ’24, July 1–5, 2024, Singapore, Singapore                                                                                          Binghan Wang, Hui Li, and Jingjing Guan
+
+
+[27] Jie Lin, Wei Yu, Nan Zhang, Xinyu Yang, Hanlin Zhang, and Wei Zhao. 2017. A                [38] Aleksi Peltonen, Ralf Sasse, and David Basin. 2021. A comprehensive formal
+     survey on internet of things: Architecture, enabling technologies, security and                 analysis of 5G handover. In Proceedings of the 14th ACM Conference on Security
+     privacy, and applications. IEEE internet of things journal 4, 5 (2017), 1125–1142.              and Privacy in Wireless and Mobile Networks. 1–12.
+[28] Yanan Liu, Yong Guan, Xiaojuan Li, Rui Wang, and Jie Zhang. 2018. Formal                   [39] Anne Vinter Ratzer, Lisa Wells, Henry Michael Lassen, Mads Laursen, Jacob Frank
+     analysis and verification of DDS in ROS2. In 2018 16th ACM/IEEE International                   Qvortrup, Martin Stig Stissing, Michael Westergaard, Søren Christensen, and
+     Conference on Formal Methods and Models for System Design (MEMOCODE). IEEE,                     Kurt Jensen. 2003. CPN tools for editing, simulating, and analysing coloured Petri
+     1–5.                                                                                            nets. In International conference on application and theory of petri nets. Springer,
+[29] Gavin Lowe. 1996. Breaking and fixing the Needham-Schroeder public-key                          450–462.
+     protocol using FDR. In International Workshop on Tools and Algorithms for the              [40] RTI. 2023. Connext Product Suite. Retrieved November 21, 2023 from https:
+     Construction and Analysis of Systems. Springer, 147–166.                                        //www.rti.com/products
+[30] Gavin Lowe. 1997. A hierarchy of authentication specifications. In Proceedings             [41] Richard Saull. 2020. DDS Use Case: Generic Vehicle Architecture (GVA). Retrieved
+     10th computer security foundations workshop. IEEE, 31–43.                                       November 20, 2023 from https://www.brighttalk.com/webcast/12231/443332
+[31] Steven Macenski, Tully Foote, Brian Gerkey, Chris Lalancette, and William                  [42] Hamed Soroush, David Arney, and Julian Goldman. 2016. Toward a safe and
+     Woodall. 2022. Robot Operating System 2: Design, architecture, and uses in                      secure medical Internet of Things. IIC J. Innov 2, 1 (2016), 4–18.
+     the wild. Science Robotics 7, 66 (2022), eabm6074.                                         [43] Jun Sun, Yang Liu, Jin Song Dong, and Chunqing Chen. 2009. Integrating specifi-
+[32] Federico Maggi, Rainer Vosseler, Mars Cheng, Patrick Kuo, Chizuru Toyama, T                     cation and programs for system modeling and verification. In 2009 Third IEEE
+     Yen, and E Boasson V Vilches. 2022. A Security Analysis of the Data Distribution                International Symposium on Theoretical Aspects of Software Engineering. IEEE,
+     Service (DDS) Protocol. Trend Micro Research, Inc., Japan (2022), 15–20.                        127–135.
+[33] Michael James Michaud, Thomas Dean, and Sylvain P Leblanc. 2018. Attacking                 [44] Stephan Wesemeyer, Christopher JP Newton, Helen Treharne, Liqun Chen, Ralf
+     OMG data distribution service (DDS) based real-time mission critical distributed                Sasse, and Jorden Whitefield. 2020. Formal analysis and implementation of a
+     systems. In 2018 13th International conference on malicious and unwanted software               TPM 2.0-based direct anonymous attestation scheme. In Proceedings of the 15th
+     (MALWARE). IEEE, 68–77.                                                                         ACM Asia Conference on Computer and Communications Security. 784–798.
+[34] Nessus. 2017. rti-connext-dds-2017-A-0097. Retrieved November 21, 2023 from                [45] Ruffin White, Gianluca Caiazza, Chenxu Jiang, Xinyue Ou, Zhiyue Yang, Agostino
+     https://www.tenable.com/plugins/nessus/99476                                                    Cortesi, and Henrik Christensen. 2019. Network reconnaissance and vulnerability
+[35] NIST. 2022. CVE-2021-38435. Retrieved November 21, 2023 from https://nvd.                       excavation of secure DDS systems. In 2019 IEEE European symposium on security
+     nist.gov/vuln/detail/CVE-2021-38435                                                             and privacy workshops (EUROS&PW). IEEE, 57–66.
+[36] NIST. 2022. CVE-2021-38443. Retrieved November 21, 2023 from https://nvd.                  [46] T. White, M.N. Johnstone, and M. Peacock. 2017. An investigation into some
+     nist.gov/vuln/detail/CVE-2021-38443                                                             security issues in the DDS messaging protocol. In The Proceedings of 15th Aus-
+[37] NIST. 2022. CVE-2021-38447. Retrieved November 21, 2023 from https://nvd.                       tralian Information Security Management Conference. Edith Cowan University,
+     nist.gov/vuln/detail/CVE-2021-38447                                                             Perth, Western Australia, 132–139. https://doi.org/10.4225/75/5a84fcff95b52
+
+
+
+
+                                                                                          727
+

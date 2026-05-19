@@ -1,0 +1,155 @@
+\documentclass[12pt,a4paper]{ctexart}
+
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{ragged2e}
+
+\title{面向5G-RNAKA协议验证与评估的数据集说明}
+\author{}
+\date{}
+
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.35em}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\LTpre}{0pt}
+\setlength{\LTpost}{0pt}
+\linespread{1.2}
+
+\pagestyle{fancy}
+\fancyhf{}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\ctexset{
+  section = {
+    format = \raggedright\bfseries\zihao{-3},
+    number = \chinese{section}、
+  },
+  subsection = {
+    format = \raggedright\bfseries\zihao{4}
+  }
+}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{fancy}
+
+\section*{摘要}
+\justifying
+本数据集围绕 5G-RNAKA 协议的形式化验证、计算开销评估与仿真实现构建，面向 5G 认证协议研究与实验复现需求，整理了 Tamarin 模型文件、证明结果文件、计算开销评估代码、结果图以及仿真相关实现与配置文件。数据集由三部分组成：形式化验证部分用于分析认证性、机密性和隐私性；评估部分用于比较 5G-AKA 与 5G-RNAKA 在 UE、SN 和 HN 三侧的密码学计算开销；仿真部分用于支撑协议在 Free5GC、srsUE 和 srsRAN 环境中的实现与复现。该数据集能够支持协议安全证明复现、性能比较、实现级实验平台搭建以及移动通信安全教学研究。
+
+\section*{Abstract}
+\justifying
+This dataset is constructed for the formal verification, computational-cost evaluation, and simulation-based implementation of the 5G-RNAKA protocol. It targets research and experimental reproduction of 5G authentication protocols, and organizes Tamarin model files, proof-related result files, computational-cost evaluation code, result figures, and simulation-related implementation and configuration files. The dataset consists of three parts: the formal-verification part is used to analyze authentication, secrecy, and privacy properties; the evaluation part is used to compare the cryptographic computational costs of 5G-AKA and 5G-RNAKA on the UE, SN, and HN sides; and the simulation part is used to support implementation and reproduction in Free5GC, srsUE, and srsRAN environments. This dataset can support security-proof reproduction, performance comparison, implementation-level experimental platform construction, and educational research in mobile communication security.
+
+\section*{关键词}
+\justifying
+5G-RNAKA；Tamarin；认证与密钥协商；性能评估；仿真复现；5G安全
+
+\section*{数据集基本信息简介}
+
+\begin{longtable}{p{4cm}p{10cm}}
+\toprule
+数据集名称 & 面向5G-RNAKA协议验证与评估的数据集 \\
+数据集作者 & 依据 \texttt{5G-RNAKA-master} 项目整理 \\
+数据集构成 & 形式化模型文件、证明结果文件、计算开销评估代码、结果图、仿真代码与配置文件 \\
+数据集来源 & \texttt{5G-RNAKA-master} \\
+数据格式 & \texttt{*.spthy}，\texttt{*.go}，\texttt{*.md}，\texttt{*.png}，\texttt{*.svg}，\texttt{*.yml}，\texttt{*.conf}，\texttt{*.sh}，\texttt{*.txt}，\texttt{*.csv} \\
+主要工具 & Tamarin Prover，Go，Free5GC，srsUE，srsRAN \\
+主要用途 & 协议安全证明复现、计算开销评估、实现级仿真与教学研究 \\
+\bottomrule
+\end{longtable}
+
+\section{引言}
+\justifying
+5G-RNAKA 是面向 5G 系统的认证与密钥协商协议。围绕该协议，项目不仅提供了形式化验证模型，还提供了计算开销评估代码以及仿真实现环境。因此，该项目天然具备“数据集”特征：既包含理论分析材料，又包含评估与复现所需的实现材料。将这些内容整理为结构化数据集，有利于支撑 5G 认证协议研究中的安全证明复现、性能比较和实验平台搭建。
+
+\noindent
+与单纯的论文正文不同，数据集更强调“研究对象是否可被再次使用”。对于 5G-RNAKA 而言，可重复使用的内容并不只是协议描述本身，还包括用于 Tamarin 分析的模型文件、用于比较计算代价的评估程序、用于仿真复现的实现材料以及结果图和说明文件。也正因为如此，将这些内容按数据集方式重新组织后，才能更好地体现该项目在安全证明、效率评估和实现验证三个层面的综合价值。
+
+\section{数据采集与处理方法}
+\justifying
+该数据集以 5G-RNAKA 协议为核心，分为形式化验证、性能评估和仿真复现三部分。形式化验证部分通过 Tamarin 模型分析协议的认证性、机密性与隐私性；性能评估部分通过 Go 程序比较 5G-AKA 与 5G-RNAKA 的密码学计算开销；仿真部分则通过修改后的 Free5GC、srsUE 和 srsRAN 支撑协议的实现与环境配置。
+
+\noindent
+从数据集建设角度看，这三部分并不是彼此孤立的。形式化模型负责说明协议在符号层面满足哪些安全目标，评估程序负责说明协议在密码学计算层面具有什么开销特征，而仿真环境则负责把协议带入可运行的实现层。三者结合之后，数据集既能回答“协议是否安全”，也能回答“协议是否高效”以及“协议是否可复现实现”，从而形成相对完整的研究链条。
+
+\noindent
+从处理过程看，Tamarin 模型通过 \texttt{5G\_RNAKA.spthy}、\texttt{5G\_RNAKA\_passive\_privacy.spthy} 和 \texttt{5G\_RNAKA\_active\_privacy.spthy} 分别执行认证性、机密性和隐私性分析；评估程序通过 \texttt{main.go} 调用 \texttt{5G\_AKA.go}、\texttt{5G\_RNAKA.go}、\texttt{evaluation.go}、\texttt{global.go} 和 \texttt{util.go} 完成两种协议的计算开销比较；仿真实现则依赖修改后的 Free5GC、srsUE 及相关配置文件开展环境部署。项目中的结果图、说明文档和基准测试文件，则进一步把分析过程和结果保存为可复查材料。
+
+\section{数据内容说明}
+
+\subsection{形式化验证数据}
+\justifying
+项目在 \texttt{model/tamarin/} 目录下提供了 5G-RNAKA 的形式化模型文件。其中：
+
+\begin{enumerate}
+\item \texttt{5G\_RNAKA.spthy} 用于分析协议的认证性与机密性；
+\item \texttt{5G\_RNAKA\_passive\_privacy.spthy} 用于分析被动攻击者条件下的隐私性；
+\item \texttt{5G\_RNAKA\_active\_privacy.spthy} 用于分析主动攻击者条件下的隐私性。
+\end{enumerate}
+
+\noindent
+这三类模型文件分别覆盖了协议分析中最关键的几个方面。\texttt{5G\_RNAKA.spthy} 面向协议的基本认证和机密性要求，重点对应实体之间的会话一致性和密钥安全性；\texttt{5G\_RNAKA\_passive\_privacy.spthy} 和 \texttt{5G\_RNAKA\_active\_privacy.spthy} 则进一步把隐私分析从一般安全目标中独立出来，分别考察被动监听和主动交互条件下的用户隐私保护能力。这样的组织方式使得形式化验证部分本身就构成了一个分层清晰的模型数据子集。
+
+\noindent
+此外，项目还保存了 \texttt{5G\_RNAKA\_proof.spthy}、\texttt{5G\_RNAKA.png}、\texttt{5G\_RNAKA\_active\_privacy\_result.png} 和 \texttt{5G\_RNAKA\_passive\_privacy\_result.png} 等证明相关文件和结果图。这些文件不仅记录了分析结果，也在一定程度上保留了证明过程与可视化输出，便于研究者核查和展示验证结论。
+
+\subsection{计算开销评估数据}
+\justifying
+项目在评估部分提供了计算开销分析所需的数据与代码。根据说明，\texttt{main.go} 是主入口文件，\texttt{5G\_AKA.go} 和 \texttt{5G\_RNAKA.go} 实现两种协议所需的密码操作，\texttt{evaluation.go} 用于组织 UE、SN 和 HN 三侧的相关计算过程，\texttt{global.go} 保存评估所需的固定参数，\texttt{util.go} 提供工具函数。
+
+\noindent
+这部分数据的价值在于，它把“协议优于已有方案”的论断进一步落到了可执行程序层面。也就是说，研究者不必只依赖论文中的表述，而可以直接查看代码中如何组织不同实体的计算路径，如何对 5G-AKA 和 5G-RNAKA 进行对照，以及评估所使用的固定参数和工具函数是如何设定的。对于想进一步做实现比较、参数调整或细化测量的人来说，这部分内容是十分关键的。
+
+\noindent
+项目还包含 \texttt{evaluation\_results.png}，用于展示运行评估程序后的结果。此外，还存在 \texttt{benchmark\_common\_test.go}、\texttt{benchmark\_ecies\_test.go}、\texttt{benchmark\_milenage\_test.go}、\texttt{benchmark\_pqc\_test.go}、\texttt{primitive\_benchmarks.txt}、\texttt{primitive\_benchmark\_summary.csv} 和 \texttt{primitive\_benchmark\_summary.md} 等文件，可作为协议计算开销分析和基元级性能比较的补充材料。这样一来，评估部分不只是单个结果图，而是形成了一个由程序、测试、文本结果和汇总说明构成的评估数据子集。
+
+\subsection{仿真实现数据}
+\justifying
+项目在仿真部分提供了 5G-RNAKA 仿真实现相关材料。根据项目说明：
+
+\begin{enumerate}
+\item \texttt{simulation/srsUE} 包含修改后的 srsUE 代码；
+\item \texttt{simulation/srsUE-5GAKA-SYN} 包含支持 5G-AKA 重同步的 srsUE 修改代码；
+\item \texttt{simulation/free5gc} 包含修改后的 Free5GC 代码；
+\item 目录中还提供了 \texttt{newgnb.yml} 与 \texttt{ue\_rf.conf} 等配置文件。
+\end{enumerate}
+
+\noindent
+这些文件的共同作用是把协议从“模型与评估”推进到“可运行实现”。换句话说，形式化模型只能说明协议在抽象层面满足哪些性质，而仿真实现材料则为协议在实际系统中的运行提供了支撑。研究者可以借助这些文件构建实验环境，观察认证执行过程，理解不同组件之间的关系，并在需要时进一步开展实现修改与功能验证。
+
+\section{数据质量控制与验证}
+\justifying
+该数据集的质量控制与验证主要体现在模型分层、结果记录和交叉支撑三个方面。首先，形式化模型将认证性与机密性分析、被动隐私分析和主动隐私分析分开建模，有助于清晰界定不同验证目标。其次，计算开销评估部分将协议核心操作拆分到不同代码文件中，便于检查评估逻辑是否与协议设计保持一致。再次，形式化验证、性能评估和仿真实现三部分共同围绕同一协议展开，构成了相互补充的验证链条。
+
+\begin{enumerate}
+\item \texttt{5G\_RNAKA.spthy}、\texttt{5G\_RNAKA\_passive\_privacy.spthy} 和 \texttt{5G\_RNAKA\_active\_privacy.spthy} 分别对应不同验证目标，层次较清晰；
+\item \texttt{5G\_AKA.go}、\texttt{5G\_RNAKA.go} 和 \texttt{evaluation.go} 将协议评估逻辑显式展开，便于核对；
+\item \texttt{evaluation\_results.png}、基准测试文件和汇总文件保存了评估输出，便于结果复查；
+\item 修改后的 Free5GC、srsUE 以及 \texttt{newgnb.yml}、\texttt{ue\_rf.conf} 等配置文件为实现级验证提供了支撑；
+\item 说明文档与结果图共同保留了分析过程中的关键辅助信息。
+\end{enumerate}
+
+\noindent
+从整体验证方式看，形式化验证、性能评估和仿真复现三部分虽然使用的工具不同，但都围绕同一个协议对象展开。前一部分生成的是形式化证明数据，中间部分生成的是开销评估数据，后一部分生成的是实现级配置与运行数据。正因为这些数据在研究目的上相互支撑，所以把它们整合为同一数据集，比把它们分散理解为若干独立附属文件更有价值。
+
+\section{数据价值}
+\justifying
+该数据集的价值主要体现在以下几个方面：
+
+\begin{enumerate}
+\item 同时覆盖形式化验证、性能评估和实现级仿真三个层面，内容较为完整；
+\item 模型文件、评估程序和仿真代码相互对应，便于复核协议研究过程；
+\item 既支持协议安全证明，也支持协议效率比较和实现复现；
+\item 结果图、基准测试文件和说明文档共同保留了分析辅助信息；
+\item 数据集适合作为 5G 认证协议研究、实验复现和教学材料的基础。
+\end{enumerate}
+
+\end{document}

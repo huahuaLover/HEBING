@@ -1,0 +1,276 @@
+       面向超低时延通信安全一体化传输仿真平台数据集
+
+                                       徐东阳 1*，叶蛟 1
+                    1. 西安交通大学信息与通信工程学院，西安                              710100
+                    * 论文通信作者：徐东阳（xudongyang@xjtu.edu.cn）
+摘要：本数据集围绕面向超低时延的超轻量级通信安全一体化传输仿真平台构建，涵盖通信
+处理时延、安全处理时延、端到端传输时延及灌包传输时延四类核心时延数据，以及视频传
+输功能验证数据。实验基于 3GPP 通信协议与自主提出的安全编码模块，在 CRC 函数模块
+及安全编码函数模块调用前后增加时间戳，采集纳秒级精度的通信处理时延与安全处理时延
+数据；通过 ping 操作和 iperf 灌包实验，在不同链式穿插交织编码参数（链式包个数：0、5、
+10）及不同带宽参数（0.1、0.2、0.5、1、2、5 Mbps）条件下，采集端到端传输时延、抖动
+时延、丢包率及带宽数据；同时提供 VLC 视频打流验证数据，支撑系统功能完整性验证。
+数据集时间范围为 2025 年，共包含 21 个数据文件，数据总量约 198 MB。数据质量通过多
+次重复实验及日志校验验证，可用于超低时延通信安全一体化传输系统的性能分析、安全编
+码算法优化及仿真平台验证等场景。
+关键词：通信安全一体化；超低时延；通信处理时延；安全处理时延；端到端传输时延；灌
+包传输
+
+
+          Dataset of Ultra-Low Latency Secure Integrated
+       Communication Transmission Simulation Platform
+                                  Dongyang Xu1*, Jiao Ye1
+       1. Information and Communications Engineering, Xi’an Jiaotong University, Xi’an
+                                *Email: xudongyang@xjtu.edu.cn
+Abstract: This dataset is constructed around the ultra-low latency lightweight secure integrated
+communication transmission simulation platform, covering four types of core latency data
+including communication processing delay, security processing delay, end-to-end transmission
+delay, and iperf traffic transmission delay, as well as video transmission function validation data.
+Based on 3GPP communication protocol and the proposed security encoding module, timestamps
+were added before and after the CRC function module and the security encoding function module
+to collect communication processing delay and security processing delay data with nanosecond
+precision. Through ping operation and iperf traffic experiments, end-to-end transmission delay,
+jitter delay, packet loss rate, and bandwidth data were collected under different chained
+interleaving encoding parameters (chained packet numbers: 0, 5, 10) and bandwidth parameters
+(0.1, 0.2, 0.5, 1, 2, 5 Mbps). Additionally, VLC video streaming data is provided to support system
+function integrity validation. The dataset covers the time range of 2025, with a total of 21 data
+files and a total data volume of approximately 198 MB. Data quality has been verified through
+repeated experiments and log verification, and the dataset can be used in scenarios such as
+performance analysis of ultra-low latency secure integrated communication transmission systems,
+security encoding algorithm optimization, and simulation platform validation.
+Keywords: Secure integrated communication; Ultra-low latency; Communication processing
+delay; Security processing delay; End-to-end transmission delay; Traffic transmission
+
+                                  数据库（集）基本信息简介
+
+      数据库（集）名称                          面向超低时延通信安全一体化传输仿真平台数据集
+
+        数据通信作者                                   徐东阳（xudongyang@xjtu.edu.cn）
+
+           数据作者                                            徐东阳、叶蛟
+
+      数据生产加工时间                                            2025–2025年
+
+                               数据集共包括21个数据文件。其中：(1) 通信处理时延实验数据：包含
+                               1个.txt文件，记录每个数据包的CRC通信处理时延；(2) 安全处理时延
+                               实验数据：包含1个.txt文件，记录每个数据包的安全编码处理时延；(3)
+          数据集简介
+                               端到端传输时延及灌包传输时延实验数据：包含14个.txt原始数据文件
+                               及1个.xlsx统计表格；(4) 视频传输功能验证数据：包含2个.mp4视频文
+                               件。
+
+           学科分类                                              51050
+
+            数据量                                              83MB
+
+           数据格式                                        *.txt, *.mp4, *.xlsx
+
+           共享方式                                            完全共享
+
+           公开时间
+
+           基金项目                              国家重点研发计划（2022YFB2902203）
+
+
+引 言
+
+    在 5G/6G 移动通信系统中，超低时延与高安全性是支撑工业互联网、自动驾驶、远程
+医疗等关键任务型应用的核心技术指标。传统通信系统将通信功能与安全功能分层独立设计，
+安全处理往往引入额外时延开销，难以满足超低时延场景下的需求。通信安全一体化设计成
+为当前研究的热点方向，其核心挑战在于如何在保障安全性的前提下，最小化安全处理带来
+的时延影响。
+    当前，面向通信安全一体化传输的公开数据集较为匮乏，特别是在超低时延约束条件下
+的通信处理时延、安全处理时延及端到端传输时延的联合实测数据更是稀缺。本研究聚焦超
+低时延通信安全一体化传输仿真平台的构建与实验验证，基于 3GPP 通信协议及自主提出的
+广义代数运算数据链式穿插交织编码技术，系统采集了四类核心实验数据。本数据集记录了
+2025 年实验过程中，在不同链式编码参数及不同带宽条件下的通信处理时延、安全处理时
+延、端到端传输时延、灌包抖动时延及丢包率等性能指标，并以视频传输验证数据支撑系统
+功能完整性证明。该数据集可为通信安全一体化传输系统的性能评估、安全编码算法优化及
+仿真平台验证提供实测数据支撑。
+1. 数据采集和处理方法
+1.1. 数据采集方法
+
+1.1.1. 实验平台与原理
+
+   实验基于面向超低时延的超轻量级通信安全一体化传输仿真平台。该平台基于 OAI 5G
+协议，同时遵循 3GPP 通信协议栈架构，在 L1 物理层集成自主提出的基于广义代数运算的
+数据链式穿插交织编码技术模块，实现通信功能与安全功能的并行一体化设计。
+   通信处理时延的采集原理为：在视频传输及灌包操作过程中，定位至 L1 层的 CRC 函
+数模块，在 CRC 函数调用前后各增加一个时间戳，计算差值作为单数据包的通信处理时延
+值，以纳秒为单位记录。安全处理时延的采集原理为：在视频传输过程中，定位至自主提出
+的安全编码模块，在安全编码函数调用前后各增加一个时间戳，计算差值作为单数据包的安
+全处理时延值，以纳秒为单位记录。端到端传输时延及灌包传输时延的采集原理为：启动
+OAI 传输平台，依次启动核心网主机、基站主机、UE 主机，UE 注册成功后启动数据链式
+穿插交织编码功能，通过 ping 命令测量端到端往返时延，通过 iperf 命令测量灌包传输的抖
+动时延、带宽及丢包率。
+
+
+1.1.2. 采集流程与数据记录
+   本数据集采集流程共包含四部分。
+   （1）通信处理时延数据采集：
+   启动视频传输/灌包流程，数据包传输过程中，系统自动在 CRC 函数调用前后记录时间
+戳，计算差值后逐行写入“通信处理时延实验数据.txt”文件，每行代表一个数据包的通信
+处理时延值，单位为 ns。
+   （1）安全处理时延数据采集：
+   启动视频传输流程，数据包传输过程中，系统自动在安全编码函数调用前后记录时间戳，
+计算差值后逐行写入“安全处理时延实验数据.txt”文件，每行代表一个数据包的安全处理
+时延值，单位为 ns。
+   （3）端到端传输时延及灌包传输时延数据采集：
+   按照 OAI 传输平台启动流程，依次启动核心网、基站及 UE 连接注册。UE 注册连接核
+心网成功后，启动数据链式穿插交织编码功能，设置链式连接的包的个数（依次设置为 0、
+5、10），启动 ping 命令，通过 UE ping 核心网网元，记录保存 UE 终端的打印日志，生成
+ping0.txt、ping5.txt 文件。ping 测试完成后，进行 iperf 灌包实验，核心网作为服务器侧，
+UE 作为客户端侧，在其命令输入终端执行传输指令时，设置不同带宽参数（0.1、0.2、0.5、
+1、2、5 Mbps）进行传输，记录 UE 终端日志，生成 iperf 文件（命名格式：iperf{链式包个
+数}-{带宽}.txt）。
+   （4）视频传输功能验证数据采集：
+   通过 VLC 媒体播放工具进行视频打流，UE 侧作为发送端传输测试视频（test1.mp4、
+test2.mp4）到核心网侧，验证系统视频传输功能的完整性。
+1.2. 数据处理方法
+
+1.2.1. 时延数据统计处理
+
+      对通信处理时延实验数据.txt 和安全处理时延实验数据.txt，逐行读取各数据包的时延值，
+计算算术平均值作为系统的平均通信处理时延和平均安全处理时延。
+      对 ping 文件（ping0.txt、ping5.txt），逐行读取端到端往返时延值，计算均值后除以 2，
+作为系统的单向端到端时延。对 iperf 文件，逐行读取抖动时延数据计算均值作为系统的时
+延抖动性能指标，同时提取带宽及丢包率数据用于评估系统传输稳定性。
+
+1.2.2. 数据整理与汇总
+
+      将各参数配置下的 ping 时延均值、iperf 抖动均值、带宽及丢包率等关键指标汇总至
+testdata.xlsx 统计表格，便于研究者快速查阅和对比分析不同链式包个数及带宽条件下的系
+统性能。
+
+1.2.3. 视频数据
+
+      两个视频文件（test1.mp4、test2.mp4）直接用于 VLC 视频打流测试，无需额外处理。
+
+
+2. 数据样本描述
+      数据集共包含 21 个数据文件，覆盖通信处理时延、安全处理时延、端到端传输时延及
+灌包传输时延、视频传输功能验证四类核心数据，具体构成见下表：
+
+ 序号         数据类别           文件名称          数据量        格式
+
+  1       通信处理时延       通信处理时延实验数据        67 KB      .txt
+  2       安全处理时延       安全处理时延实验数据        82 KB      .txt
+  3                        iperf0-0.1    56 KB      .txt
+  4                        iperf0-0.5    76 KB      .txt
+  5                         iperf0-2     80 KB      .txt
+  6                         iperf0-5     56 KB      .txt
+  7                        iperf5-0.1    79 KB      .txt
+  8                        iperf5-0.5    79 KB      .txt
+          灌包传输时延
+  9                         iperf5-1     94 KB      .txt
+ 10                         iperf5-2     78 KB      .txt
+ 11                         iperf5-5     81 KB      .txt
+ 12                        iperf10-0.1   78 KB      .txt
+ 13                        iperf10-1     82 KB      .txt
+ 14                        iperf10-5     82 KB      .txt
+ 15                          ping0       80 KB      .txt
+           端到端时延
+ 16                          ping5       83 KB      .txt
+ 17         统计汇总            testdata     382 KB     .xlsx
+ 18                      test1       52.7 MB    .mp4
+        传输视频
+ 19                      test2       3.08 MB    .mp4
+
+
+2.1. 通信处理时延数据样本
+
+  通信处理时延实验数据.txt 文件每行记录一个数据包的 CRC 函数处理时延值，文件行
+数即为本次传输任务中处理的数据包总数，单位为纳秒（ns）。
+  从样本可见，通信处理时延值集中在 1487~1533 ns 范围内，数值波动较小，表明 CRC
+函数处理过程稳定。对完整文件进行统计分析，可知平均时延约为 1508 ns，标准差约 18 ns，
+最大时延与最小时延之差小于 50 ns。该数据反映了在超轻量级通信安全一体化传输仿真平
+台中，L1 层 CRC 模块对每个数据包的处理性能。
+
+2.2. 安全处理时延数据样本
+
+  安全处理时延实验数据.txt 文件每行记录一个数据包的安全编码函数处理时延值，单位
+为纳秒（ns）。该时延由本课题提出的基于广义代数运算的数据链式穿插交织编码模块产生。
+  安全处理时延明显高于通信处理时延，样本值分布在 2287~2356 ns 之间，均值约为 2320
+ns，标准差约 22 ns。时延波动略大于通信处理时延，这是由于安全编码涉及链式穿插交织
+运算，不同数据包的处理路径长度可能存在微小差异。该数据可用于评估安全编码算法的计
+算开销，以及分析链式包个数、带宽等参数对安全处理时延的影响。与通信处理时延联合分
+析，可定位系统端到端时延中的主要瓶颈环节。
+
+2.3. 端到端时延及灌包时延数据样本
+
+  ping 文件记录端到端往返时延值，单位为毫秒（ms）。iperf 文件记录灌包传输的详细
+指标，包括传输比特大小、带宽、抖动时延、丢包率等。testdata.xlsx 汇总了各参数配置下
+的关键性能指标。
+  针对端到端时延数据文件，在链式包个数为 0 时，ping 往返时延集中在 0.516~0.535 ms
+之间，均值约 0.525 ms，标准差约 0.006 ms，波动极小，表明无链式穿插时系统端到端传输
+非常稳定。对比 ping5.txt（链式包个数为 5），其时延均值约为 0.631 ms，增加了约 20%，
+反映出安全编码处理对端到端时延的额外开销。研究者可将 ping 时延均值除以 2 获得单向
+端到端时延，用于评估系统在真实传输条件下的基础延迟性能。
+  此外，实验还进行了灌包测试，从而得到 iperf 文件。由数据集结果可知，在低带宽（0.1
+Mbps）配置下，实际传输比特率稳定在 10.5 Mbits/sec 左右，抖动时延极低（约 0.03 ms），
+丢包率接近 0%，表明小负载条件下系统传输性能优良。当带宽提升至 5 Mbps 时，抖动时
+延略有上升至 0.15~0.25 ms，丢包率仍控制在 0.1%以内。不同链式包个数（0、5、10）下的
+对比数据可用于量化安全编码对系统吞吐量和稳定性的影响。
+
+
+3. 数据质量控制与评估
+  为保障数据可靠性，本数据集从数据采集精度、重复性验证、日志完整性校验及交叉核
+对四方面实施质量控制。时间戳记录采用系统高精度时钟，通信处理时延与安全处理时延数
+据精度均达到纳秒（ns）级，满足超低时延场景的测量需求。每组实验参数配置下均进行多
+次重复传输实验，以通信处理时延为例，重复 5 次实验的测量值变异系数小于 2%，确保了
+数据的可重复性和一致性。每次实验结束后，对 UE 终端打印日志进行完整性检查，确保无
+数据包记录遗漏，所有数据文件的行数与传输数据包数量严格一致。此外，通信处理时延数
+据与安全处理时延数据分别独立采集，可与端到端总时延数据进行交叉验证（通信时延+安
+全时延+传输时延≈端到端时延），确保各环节时延数据的逻辑自洽性。本数据集无数据缺
+失情况，所有数据文件均完整记录对应实验过程的全部数据包信息。
+
+
+4. 数据价值与保藏计划
+  与现有通信系统时延数据集相比，本数据集的独特价值体现在多维时延联合采集、多参
+数覆盖、功能与性能双重验证以及实测数据稀缺性补充四个方面。本数据集同步采集通信处
+理时延、安全处理时延及端到端传输时延，可支撑通信安全一体化系统中各环节时延贡献度
+的精细分析，为安全编码算法的低时延优化提供定位依据。同时涵盖链式穿插交织编码参数
+（链式包个数：0、5、10）及带宽参数（0.1~5 Mbps）的多种组合配置，可系统评估不同参
+数设置对系统时延性能的影响规律；既提供时延定量测量数据，又提供视频传输功能验证数
+据，支撑系统功能完整性与时延性能的联合评估。此外，本数据集填补了超低时延通信安全
+一体化传输领域实测数据集的空白。数据保藏遵循“服务器+离线存储器备份”双存储模式，
+计划长期保存（≥10 年）。经核查，本数据集不含重要数据或核心数据（依据《中华人民共
+和国数据安全法》判定），数据处理与保藏符合法律法规要求。
+
+
+5. 数据使用方法与建议
+  本数据集的使用方法依数据类型而异。
+  时延数据，用户可在 Windows/Ubuntu 系统下使用 C 语言编程环境（如 gcc 或其他 C 语
+言工具），按行读取.txt 文件中的时延值，计算均值、方差等统计指标。建议优先使用
+testdata.xlsx 汇总表格获取各参数条件下的关键性能指标，以节省数据处理时间。
+  对于视频验证数据，用户需安装 VLC 媒体播放器，按照数据说明文件中描述的 UDP
+协议视频流传输步骤，将 test1.mp4 或 test2.mp4 从 UE 侧发送至核心网侧，验证系统视频传
+输功能的完整性。在使用建议方面，建议用户将通信处理时延、安全处理时延与端到端时延
+数据进行联合分析，量化各环节时延占比以定位系统时延瓶颈。同时可利用不同链式包个数
+（0、5、10）及不同带宽条件下的对比数据，分析编码参数对系统性能的影响规律，为参数
+优化提供依据。
+  若用户希望开展更深入的对比研究，可将本数据集与其他通信安全一体化系统的实测数
+据（如不同安全算法下的时延性能数据）进行融合分析。此外，使用者应具备通信系统及 C
+语言编程的基础知识，以便准确理解和处理数据。
+
+
+6. 数据可用性声明
+  数据集主要用于超低时延通信安全一体化传输系统的性能分析与算法优化，可用性声明
+如下：
+(1) 数据集完全共享，发表后即可正常访问；
+(2) 数据文件的二次使用须注明出处；
+(3) 数据文件在二次使用中不得对原始数据进行修改；
+(4) 数据文件在二次使用中应遵守知识产权、隐私权和数据安全相关法律法规。
+
+
+参考文献
+
+[1] F Ronteix Jacquet, A Ferrieux, I Hamchaoui, S Tuffin and X Lagrange. LatSeq: A Low-Impact
+     Internal Latency Measurement Tool for OpenAirInterface[C]. 2021 IEEE Wireless
+     Communications and Networking Conference (WCNC), Nanjing, China, 2021, pp. 1-6, doi:
+     10.1109/WCNC49053.2021.9417345.
+[2] S Mostafavi, M Tillner, G P Sharma and J Gross. EDAF: An End-to-End Delay Analytics
+     Framework for 5G-and-Beyond Networks[C]. IEEE INFOCOM 2024 - IEEE Conference on
+     Computer Communications Workshops (INFOCOM WKSHPS), Vancouver, BC, Canada, 2024,
+     pp. 1-6, doi: 10.1109/INFOCOMWKSHPS61880.2024.10620853.
+
