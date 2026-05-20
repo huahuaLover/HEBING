@@ -9,7 +9,7 @@
 \usepackage{ragged2e}
 
 \title{面向5G-RNAKA协议验证与评估的数据集说明}
-\author{}
+\author{李晖\\北京邮电大学网络空间安全学院}
 \date{}
 
 \setlength{\parindent}{2em}
@@ -18,6 +18,7 @@
 \setlength{\LTpre}{0pt}
 \setlength{\LTpost}{0pt}
 \linespread{1.2}
+\emergencystretch=3em
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -39,6 +40,7 @@
 
 \maketitle
 \thispagestyle{fancy}
+\sloppy
 
 \section*{摘要}
 \justifying
@@ -57,12 +59,19 @@ This dataset is constructed for the formal verification, computational-cost eval
 \begin{longtable}{p{4cm}p{10cm}}
 \toprule
 数据集名称 & 面向5G-RNAKA协议验证与评估的数据集 \\
-数据集作者 & 依据 \texttt{5G-RNAKA-master} 项目整理 \\
+数据通信作者 & 李晖 \\
+数据作者 & 李晖 \\
+数据生产时间 & 2025-2025年 \\
 数据集构成 & 形式化模型文件、证明结果文件、计算开销评估代码、结果图、仿真代码与配置文件 \\
-数据集来源 & \texttt{5G-RNAKA-master} \\
+数据集来源 & 5G-RNAKA-master \\
 数据格式 & \texttt{*.spthy}，\texttt{*.go}，\texttt{*.md}，\texttt{*.png}，\texttt{*.svg}，\texttt{*.yml}，\texttt{*.conf}，\texttt{*.sh}，\texttt{*.txt}，\texttt{*.csv} \\
+数据量 & 8410个文件，约301.75MB \\
 主要工具 & Tamarin Prover，Go，Free5GC，srsUE，srsRAN \\
 主要用途 & 协议安全证明复现、计算开销评估、实现级仿真与教学研究 \\
+公开时间 &  \\
+共享方式 & 完全共享 \\
+基金项目 & 国家重点研发计划（2022YFB2902203） \\
+学科分类 & 51050 \\
 \bottomrule
 \end{longtable}
 
